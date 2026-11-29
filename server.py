@@ -11,7 +11,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from curl_cffi import requests
 
-VERSION = "v4.16"
+VERSION = "v4.17"
 FG_CACHE_VER = "v4.11"
 PORT = int(os.environ.get("PORT", 8000))
 CACHE_FILE = "player_extra_cache.json"
@@ -906,7 +906,89 @@ def fetch_pitcher_gamelog_split(mlbam_id: str, year: str):
         return None
 
 
-def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict, game_start_guess: set, game_entry_diff: dict = None):
+def _compute_start_tto_summary(start_gpks: set, game_pa_events: dict):
+    """計算先發投手 1st / 2nd / 3rd+ TTO (打線輪次) 的面對打席與被 OPS"""
+    if not start_gpks or not game_pa_events:
+        return None
+
+    HIT_TB = {"single": 1, "double": 2, "triple": 3, "home_run": 4}
+    WALK_EVENTS = {"walk", "intent_walk", "hit_by_pitch"}
+    SF_EVENTS = {"sac_fly", "sac_fly_double_play"}
+    NON_AB_EVENTS = {"sac_bunt", "sac_bunt_double_play", "catcher_interf"}
+    NON_PA_EVENTS = {
+        "caught_stealing_2b", "caught_stealing_3b", "caught_stealing_home",
+        "pickoff_1b", "pickoff_2b", "pickoff_3b", "pickoff_caught_stealing_2b",
+        "pickoff_caught_stealing_3b", "pickoff_caught_stealing_home",
+        "other_out", "runner_double_play", "wild_pitch", "passed_ball",
+        "stolen_base_2b", "stolen_base_3b", "stolen_base_home", "balk",
+        "game_advisory", "ejection", "truncated_pa",
+    }
+
+    buckets = {
+        1: {"bf": 0, "ab": 0, "h": 0, "tb": 0, "bb_hbp": 0, "sf": 0},
+        2: {"bf": 0, "ab": 0, "h": 0, "tb": 0, "bb_hbp": 0, "sf": 0},
+        3: {"bf": 0, "ab": 0, "h": 0, "tb": 0, "bb_hbp": 0, "sf": 0},
+    }
+
+    for gpk in start_gpks:
+        pa_map = game_pa_events.get(gpk)
+        if not pa_map:
+            continue
+        batter_seen = {}
+        for ab_num in sorted(pa_map.keys()):
+            batter_id, ev = pa_map[ab_num]
+            if not batter_id or not ev or ev in NON_PA_EVENTS:
+                continue
+            cnt = batter_seen.get(batter_id, 0) + 1
+            batter_seen[batter_id] = cnt
+            b_idx = 1 if cnt == 1 else (2 if cnt == 2 else 3)
+            b = buckets[b_idx]
+            b["bf"] += 1
+            if ev in HIT_TB:
+                b["ab"] += 1
+                b["h"] += 1
+                b["tb"] += HIT_TB[ev]
+            elif ev in WALK_EVENTS:
+                b["bb_hbp"] += 1
+            elif ev in SF_EVENTS:
+                b["sf"] += 1
+            elif ev in NON_AB_EVENTS:
+                pass
+            else:
+                b["ab"] += 1
+
+    def calc_ops(b):
+        obp_den = b["ab"] + b["bb_hbp"] + b["sf"]
+        if obp_den <= 0 and b["ab"] <= 0:
+            return None, "-"
+        obp = (b["h"] + b["bb_hbp"]) / obp_den if obp_den > 0 else 0.0
+        slg = b["tb"] / b["ab"] if b["ab"] > 0 else 0.0
+        ops = round(obp + slg, 3)
+        ops_str = f"{ops:.3f}".lstrip("0") if ops < 1.0 else f"{ops:.3f}"
+        return ops, ops_str
+
+    if buckets[1]["bf"] == 0 and buckets[2]["bf"] == 0 and buckets[3]["bf"] == 0:
+        return None
+
+    ops1, str1 = calc_ops(buckets[1])
+    ops2, str2 = calc_ops(buckets[2])
+    ops3, str3 = calc_ops(buckets[3])
+
+    b12 = {k: buckets[1][k] + buckets[2][k] for k in buckets[1]}
+    ops12, str12 = calc_ops(b12)
+    tto3_diff = round(ops3 - ops12, 3) if (ops3 is not None and ops12 is not None and buckets[3]["bf"] >= 5) else None
+
+    return {
+        "tto1": {"bf": buckets[1]["bf"], "ops": ops1, "ops_str": str1},
+        "tto2": {"bf": buckets[2]["bf"], "ops": ops2, "ops_str": str2},
+        "tto3": {"bf": buckets[3]["bf"], "ops": ops3, "ops_str": str3},
+        "tto12_ops": ops12,
+        "tto12_ops_str": str12,
+        "tto3_diff": tto3_diff,
+    }
+
+
+def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict, game_start_guess: set, game_entry_diff: dict = None, game_pa_events: dict = None):
     """整合 Statcast 逐球局數與 MLB 官方 gameLog，分別計算先發 IP/GS（僅計先發局數）與後援跨局比例（僅計後援場次）"""
     gl_split = fetch_pitcher_gamelog_split(mlbam_id, year)
     start_usage = None
@@ -935,6 +1017,9 @@ def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict
             tot_bf_st = sum(b for _, b in p_bf_pairs)
             pitches_per_bf = round(tot_p_st / tot_bf_st, 2) if tot_bf_st > 0 else None
 
+            start_gpks = {g["game_pk"] for g in start_games if g.get("game_pk")}
+            tto_summary = _compute_start_tto_summary(start_gpks, game_pa_events)
+
             start_usage = {
                 "gs": gs,
                 "start_ip_str": start_ip_str,
@@ -944,6 +1029,7 @@ def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict
                 "pitches_per_bf": pitches_per_bf,
                 "six_plus_g": six_plus_g,
                 "six_plus_pct": six_plus_pct,
+                "tto": tto_summary,
             }
 
         if relief_games:
@@ -1065,6 +1151,7 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
         game_innings = {}
         game_start_guess = set()
         game_first_pitch = {}
+        game_pa_events = {}
 
         if res.status_code == 200 and "pitch_type" in res.text[:2000]:
             reader = csv.DictReader(io.StringIO(res.text.lstrip("\ufeff")))
@@ -1090,6 +1177,10 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
                             prev = game_first_pitch.get(gpk)
                             if prev is None or seq < prev[0]:
                                 game_first_pitch[gpk] = (seq, int(float(fld_raw)) - int(float(bat_raw)))
+                        ev_str = (r.get("events") or "").strip().lower()
+                        bat_id = str(r.get("batter") or "").strip()
+                        if ev_str and bat_id and is_valid_val(ab_raw):
+                            game_pa_events.setdefault(gpk, {})[int(float(ab_raw))] = (bat_id, ev_str)
                     except Exception:
                         pass
 
@@ -1222,7 +1313,7 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
             })
 
         game_entry_diff = {gpk: v[1] for gpk, v in game_first_pitch.items()}
-        start_usage, relief_usage = compute_pitcher_usage_summaries(mlbam_id, year, game_innings, game_start_guess, game_entry_diff)
+        start_usage, relief_usage = compute_pitcher_usage_summaries(mlbam_id, year, game_innings, game_start_guess, game_entry_diff, game_pa_events)
 
         result = {
             "year": str(year),

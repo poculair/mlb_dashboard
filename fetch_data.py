@@ -178,7 +178,7 @@ def _fetch_fangraphs_both_via_patchright(year: int, need_bat: bool = True, need_
 
             extra_keys = [
                 "BsR", "BaseRunning", "Def", "Defense", "Fielding", "Positional",
-                "ERA-", "Stuff+", "sp_stuff", "HR/9",
+                "ERA-", "Stuff+", "sp_stuff", "Location+", "sp_location", "HR/9",
                 "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA", "Pitches", "TBF", "Zone%", "F-Strike%", "CStr%", "SwStr%", "C+SwStr%", "CSW%", "G", "GS", "IP",
             ]
 
@@ -208,6 +208,8 @@ def _fetch_fangraphs_both_via_patchright(year: int, need_bat: bool = True, need_
                         pid = int(row["playerid"])
                         if row.get("sp_stuff") is not None and row.get("Stuff+") is None:
                             row["Stuff+"] = row["sp_stuff"]
+                        if row.get("sp_location") is not None and row.get("Location+") is None:
+                            row["Location+"] = row["sp_location"]
                         out_map[pid] = row
 
                 for t in extra_types:
@@ -222,6 +224,8 @@ def _fetch_fangraphs_both_via_patchright(year: int, need_bat: bool = True, need_
                                             out_map[int(pid)][k] = row[k]
                                     if row.get("sp_stuff") is not None and out_map[int(pid)].get("Stuff+") is None:
                                         out_map[int(pid)]["Stuff+"] = row["sp_stuff"]
+                                    if row.get("sp_location") is not None and out_map[int(pid)].get("Location+") is None:
+                                        out_map[int(pid)]["Location+"] = row["sp_location"]
                     except Exception:
                         pass
         except Exception as e:
@@ -272,6 +276,8 @@ def fetch_fangraphs_leaders(year: int, stats_type: str = "bat"):
                         pid = int(row["playerid"])
                         if row.get("sp_stuff") is not None and row.get("Stuff+") is None:
                             row["Stuff+"] = row["sp_stuff"]
+                        if row.get("sp_location") is not None and row.get("Location+") is None:
+                            row["Location+"] = row["sp_location"]
                         leaders_map[pid] = row
                 active_sess = s
                 break
@@ -284,7 +290,7 @@ def fetch_fangraphs_leaders(year: int, stats_type: str = "bat"):
     extra_types = ["6", "2", "5"] if stats_type == "bat" else ["0", "36", "5"]
     extra_keys = [
         "BsR", "BaseRunning", "Def", "Defense", "Fielding", "Positional",
-        "ERA-", "Stuff+", "sp_stuff", "HR/9",
+        "ERA-", "Stuff+", "sp_stuff", "Location+", "sp_location", "HR/9",
         "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA", "Pitches", "TBF", "Zone%", "F-Strike%", "CStr%", "SwStr%", "C+SwStr%", "CSW%", "G", "GS", "IP",
     ]
 
@@ -303,6 +309,8 @@ def fetch_fangraphs_leaders(year: int, stats_type: str = "bat"):
                                 leaders_map[int(pid)][k] = row[k]
                         if row.get("sp_stuff") is not None and leaders_map[int(pid)].get("Stuff+") is None:
                             leaders_map[int(pid)]["Stuff+"] = row["sp_stuff"]
+                        if row.get("sp_location") is not None and leaders_map[int(pid)].get("Location+") is None:
+                            leaders_map[int(pid)]["Location+"] = row["sp_location"]
         except Exception:
             pass
 
@@ -390,12 +398,12 @@ def compute_league_percentiles(fg_map: dict, stats_type: str = "bat") -> dict:
         pool = df[pd.to_numeric(df["PA"], errors="coerce") >= 50].copy()
         higher_better = [
             "WAR", "OPS+", "wRC+", "wOBA", "ISO", "BABIP", "REAL_BSR", "REAL_DEF",
-            "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA",
+            "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA",
         ]
-        lower_better = []
+        lower_better = ["O-Swing%"]
     else:
         pool = df[pd.to_numeric(df["IP"], errors="coerce") >= 15].copy()
-        higher_better = ["WAR", "ERA+", "LOB%", "Stuff+", "Zone%", "F-Strike%", "CStr%", "CSW%"]
+        higher_better = ["WAR", "ERA+", "LOB%", "Stuff+", "Location+", "Zone%", "F-Strike%", "CStr%", "CSW%"]
         lower_better = ["FIP", "xFIP", "SIERA", "ERA-", "HR/9", "P/BF"]
 
     if pool.empty:
@@ -455,7 +463,7 @@ def fetch_savant_raw_metrics(year: int, player_type: str = "batter"):
     merged_map = {}
     url = "https://baseballsavant.mlb.com/leaderboard/custom"
     if player_type == "batter":
-        selections = "xwoba,xba,xslg,exit_velocity_avg,barrel_batted_rate,hard_hit_percent,sweet_spot_percent,avg_swing_speed,squared_up_swing_rate,oz_swing_percent,whiff_percent,k_percent,bb_percent,sprint_speed"
+        selections = "xwoba,xba,xslg,exit_velocity_avg,launch_angle_avg,barrel_batted_rate,hard_hit_percent,sweet_spot_percent,avg_swing_speed,squared_up_swing_rate,oz_swing_percent,whiff_percent,k_percent,bb_percent,sprint_speed"
     else:
         selections = "xera,xwoba,xba,exit_velocity_avg,barrel_batted_rate,hard_hit_percent,oz_swing_percent,whiff_percent,k_percent,bb_percent,ff_avg_speed,ff_avg_spin,groundballs_percent,release_extension,in_zone_percent"
 
@@ -493,11 +501,25 @@ def fetch_savant_raw_metrics(year: int, player_type: str = "batter"):
                             pid = int(r[id_col])
                             merged_map.setdefault(pid, {})
                             if pd.notna(r.get("avg_bat_speed")):
-                                merged_map[pid]["avg_swing_speed"] = r["avg_bat_speed"]
+                                merged_map[pid]["avg_swing_speed"] = float(r["avg_bat_speed"])
                             if pd.notna(r.get("squared_up_per_swing")):
-                                merged_map[pid]["squared_up_swing_rate"] = r["squared_up_per_swing"] * 100
+                                merged_map[pid]["squared_up_swing_rate"] = float(r["squared_up_per_swing"]) * 100
                             elif pd.notna(r.get("squared_up_per_bat_contact")):
-                                merged_map[pid]["squared_up_swing_rate"] = r["squared_up_per_bat_contact"] * 100
+                                merged_map[pid]["squared_up_swing_rate"] = float(r["squared_up_per_bat_contact"]) * 100
+                            sl_val = next((r.get(c) for c in ("swing_length", "avg_swing_length") if pd.notna(r.get(c))), None)
+                            if sl_val is not None:
+                                merged_map[pid]["swing_length"] = float(sl_val)
+                            fs_val = next((r.get(c) for c in ("hard_swing_rate", "fast_swing_rate", "fast_swing_percent") if pd.notna(r.get(c))), None)
+                            if fs_val is not None:
+                                fsv = float(fs_val)
+                                merged_map[pid]["fast_swing_rate"] = fsv * 100.0 if fsv <= 1.0 else fsv
+                            bl_val = next((r.get(c) for c in ("blast_per_swing", "blasts_per_swing", "blasts_swing", "blast_per_bat_contact", "blasts_contact") if pd.notna(r.get(c))), None)
+                            if bl_val is not None:
+                                blv = float(bl_val)
+                                merged_map[pid]["blast_rate"] = blv * 100.0 if blv <= 1.0 else blv
+                            sw_val = r.get("swords")
+                            if pd.notna(sw_val):
+                                merged_map[pid]["swords"] = int(round(float(sw_val)))
             except Exception:
                 pass
 
@@ -544,6 +566,143 @@ def fetch_savant_raw_metrics(year: int, player_type: str = "batter"):
             merged_map.setdefault(pid, {})
             if pd.isna(merged_map[pid].get("sprint_speed")):
                 merged_map[pid]["sprint_speed"] = sp_val
+
+        try:
+            bb_res = requests.get(
+                "https://baseballsavant.mlb.com/leaderboard/batted-ball",
+                params={"type": "batter", "year": year, "team": "", "min": "1", "csv": "true"},
+                impersonate="chrome", timeout=20,
+            )
+            if bb_res.status_code == 200:
+                bb_df = pd.read_csv(io.StringIO(bb_res.text))
+                id_col = "id" if "id" in bb_df.columns else ("player_id" if "player_id" in bb_df.columns else None)
+                pa_col = next((c for c in ("pull_air_rate", "pull_air_percent", "pull_air") if c in bb_df.columns), None)
+                if id_col and pa_col:
+                    for _, r in bb_df.iterrows():
+                        if pd.notna(r.get(id_col)) and pd.notna(r.get(pa_col)):
+                            pid = int(r[id_col])
+                            merged_map.setdefault(pid, {})
+                            merged_map[pid]["pull_air_rate"] = float(r[pa_col])
+        except Exception:
+            pass
+
+        try:
+            bpa_res = requests.get(
+                "https://baseballsavant.mlb.com/leaderboard/pitch-arsenal-stats",
+                params={"type": "batter", "pitchType": "", "year": year, "team": "", "min": "1", "gameType": "R", "csv": "true"},
+                impersonate="chrome", timeout=20,
+            )
+            if bpa_res.status_code == 200:
+                bpa_df = pd.read_csv(io.StringIO(bpa_res.text))
+                id_col = "player_id" if "player_id" in bpa_df.columns else ("batter" if "batter" in bpa_df.columns else None)
+                if id_col and "pitch_type" in bpa_df.columns:
+                    FASTBALLS = {"FF", "SI", "FC"}
+                    BREAKINGS = {"SL", "CU", "KC", "ST", "SV", "CS"}
+                    OFFSPEEDS = {"CH", "FS", "FO", "SC", "KN", "EP"}
+
+                    def _fmt3(v):
+                        if v is None or pd.isna(v):
+                            return "-"
+                        fv = float(v)
+                        s = f"{fv:.3f}"
+                        return s.replace("0.", ".") if abs(fv) < 1 else s
+
+                    bat_pitch_tmp = {}
+                    for _, r in bpa_df.iterrows():
+                        if pd.isna(r.get(id_col)) or pd.isna(r.get("pitch_type")):
+                            continue
+                        pid = int(r[id_col])
+                        pt = str(r.get("pitch_type", "")).strip().upper()
+                        pitches = int(float(r.get("pitches") or 0))
+                        if not pt or pitches <= 0:
+                            continue
+                        pa_cnt = float(r.get("pa") or 0)
+                        rv_100 = float(r["run_value_per_100"]) if pd.notna(r.get("run_value_per_100")) else None
+                        if rv_100 is not None:
+                            exact_rv = rv_100 * pitches / 100.0
+                        elif pd.notna(r.get("run_value")):
+                            exact_rv = float(r["run_value"])
+                            rv_100 = round(exact_rv / pitches * 100.0, 1)
+                        else:
+                            exact_rv = 0.0
+                            rv_100 = 0.0
+
+                        xwoba_v = float(r["est_woba"]) if pd.notna(r.get("est_woba")) else (float(r["xwoba"]) if pd.notna(r.get("xwoba")) else None)
+                        woba_v = float(r["woba"]) if pd.notna(r.get("woba")) else None
+                        ba_v = float(r["ba"]) if pd.notna(r.get("ba")) else None
+                        slg_v = float(r["slg"]) if pd.notna(r.get("slg")) else None
+                        whiff_v = float(r["whiff_percent"]) if pd.notna(r.get("whiff_percent")) else None
+                        hh_v = float(r["hard_hit_percent"]) if pd.notna(r.get("hard_hit_percent")) else None
+
+                        rec = bat_pitch_tmp.setdefault(pid, {"tot": 0, "pitches": [], "groups": {}})
+                        rec["tot"] += pitches
+                        rec["pitches"].append({
+                            "code": pt,
+                            "pitches": pitches,
+                            "ba": _fmt3(ba_v),
+                            "slg": _fmt3(slg_v),
+                            "woba": _fmt3(woba_v),
+                            "xwoba": _fmt3(xwoba_v),
+                            "whiff": round(whiff_v, 1) if whiff_v is not None else None,
+                            "hh": round(hh_v, 1) if hh_v is not None else None,
+                            "rv": int(round(exact_rv)),
+                            "rv_100": round(rv_100, 1),
+                        })
+
+                        grp = "Fastball" if pt in FASTBALLS else ("Breaking" if pt in BREAKINGS else ("Offspeed" if pt in OFFSPEEDS else None))
+                        if grp:
+                            g = rec["groups"].setdefault(grp, {
+                                "pitches": 0, "rv_sum": 0.0,
+                                "xw_sum": 0.0, "xw_w": 0.0,
+                                "wh_sum": 0.0, "wh_w": 0.0,
+                                "hh_sum": 0.0, "hh_w": 0.0,
+                            })
+                            g["pitches"] += pitches
+                            g["rv_sum"] += exact_rv
+                            w_pa = pa_cnt if pa_cnt > 0 else float(pitches)
+                            if xwoba_v is not None:
+                                g["xw_sum"] += xwoba_v * w_pa
+                                g["xw_w"] += w_pa
+                            if whiff_v is not None:
+                                g["wh_sum"] += whiff_v * pitches
+                                g["wh_w"] += pitches
+                            if hh_v is not None:
+                                g["hh_sum"] += hh_v * pitches
+                                g["hh_w"] += pitches
+
+                    for pid, rec in bat_pitch_tmp.items():
+                        tot = rec["tot"]
+                        if tot <= 0:
+                            continue
+                        p_list = sorted(rec["pitches"], key=lambda x: x["pitches"], reverse=True)
+                        for item in p_list:
+                            item["seen_pct"] = round(item["pitches"] / tot * 100.0, 1)
+                        groups_out = {}
+                        for gname in ("Fastball", "Breaking", "Offspeed"):
+                            g = rec["groups"].get(gname)
+                            if not g or g["pitches"] <= 0:
+                                continue
+                            xw_avg = (g["xw_sum"] / g["xw_w"]) if g["xw_w"] > 0 else None
+                            wh_avg = (g["wh_sum"] / g["wh_w"]) if g["wh_w"] > 0 else None
+                            hh_avg = (g["hh_sum"] / g["hh_w"]) if g["hh_w"] > 0 else None
+                            groups_out[gname] = {
+                                "pitches": g["pitches"],
+                                "seen_pct": round(g["pitches"] / tot * 100.0, 1),
+                                "rv": int(round(g["rv_sum"])),
+                                "rv_100": round(g["rv_sum"] / g["pitches"] * 100.0, 1),
+                                "xwoba_num": round(xw_avg, 4) if xw_avg is not None else None,
+                                "xwoba": _fmt3(xw_avg),
+                                "whiff": round(wh_avg, 1) if wh_avg is not None else None,
+                                "hh": round(hh_avg, 1) if hh_avg is not None else None,
+                            }
+                        merged_map.setdefault(pid, {})
+                        merged_map[pid]["pitch_vs"] = {
+                            "total_pitches": tot,
+                            "groups": groups_out,
+                            "pitches": [x for x in p_list if x["pitches"] >= 5][:10] or p_list[:6],
+                        }
+        except Exception:
+            pass
 
     else:
         try:
@@ -641,16 +800,101 @@ def fetch_savant_raw_metrics(year: int, player_type: str = "batter"):
                     aa_df = pd.read_csv(io.StringIO(aa_res.text))
                     id_col = next((c for c in ("pitcher", "player_id", "id") if c in aa_df.columns), None)
                     val_col = next((c for c in ("ball_angle", "arm_angle", "avg_arm_angle") if c in aa_df.columns), None)
+                    rz_col = next((c for c in ("release_ball_z", "release_pos_z", "rel_z", "ball_z") if c in aa_df.columns), None)
+                    rx_col = next((c for c in ("relative_release_ball_x", "release_ball_x", "release_pos_x", "rel_x", "ball_x") if c in aa_df.columns), None)
                     if id_col and val_col:
                         for _, r in aa_df.iterrows():
                             if pd.notna(r.get(id_col)) and pd.notna(r.get(val_col)):
                                 pid = int(r[id_col])
                                 merged_map.setdefault(pid, {})
                                 merged_map[pid]["arm_angle"] = float(r[val_col])
+                                if rz_col and pd.notna(r.get(rz_col)):
+                                    merged_map[pid]["rel_height"] = float(r[rz_col])
+                                if rx_col and pd.notna(r.get(rx_col)):
+                                    merged_map[pid]["rel_side"] = abs(float(r[rx_col]))
             except Exception:
                 pass
 
     return merged_map
+
+
+def enrich_batter_style_prs(raw_bat_map: dict, pr_bat_dict: dict):
+    """計算打者 Avg LA (launch_angle_avg) 與 Pull Air% (pull_air_rate) 的聯盟 PR"""
+    if not raw_bat_map:
+        return
+    qualified_pids = [pid for pid in (pr_bat_dict or {}).keys() if pid in raw_bat_map]
+    if not qualified_pids:
+        qualified_pids = list(raw_bat_map.keys())
+
+    for col, pr_col in (
+        ("launch_angle_avg", "launch_angle_avg_pr"),
+        ("pull_air_rate", "pull_air_rate_pr"),
+        ("swing_length", "swing_length_pr"),
+        ("fast_swing_rate", "fast_swing_rate_pr"),
+        ("blast_rate", "blast_rate_pr"),
+        ("avg_swing_speed", "bat_speed_pr"),
+    ):
+        pool_s = pd.Series([
+            float(raw_bat_map[pid][col])
+            for pid in qualified_pids
+            if pd.notna(raw_bat_map[pid].get(col))
+        ])
+        if pool_s.empty:
+            pool_s = pd.Series([
+                float(pdata[col])
+                for pdata in raw_bat_map.values()
+                if pd.notna(pdata.get(col))
+            ])
+        if not pool_s.empty:
+            for pid, pdata in raw_bat_map.items():
+                val = pdata.get(col)
+                if pd.notna(val):
+                    v = float(val)
+                    pct = int(round((pool_s < v).mean() * 98 + 1))
+                    pdata[pr_col] = max(1, min(99, pct))
+
+    sw_pool = pd.Series([
+        float(raw_bat_map[pid]["swords"])
+        for pid in qualified_pids
+        if pd.notna(raw_bat_map[pid].get("swords"))
+    ])
+    if sw_pool.empty:
+        sw_pool = pd.Series([
+            float(pdata["swords"])
+            for pdata in raw_bat_map.values()
+            if pd.notna(pdata.get("swords"))
+        ])
+    if not sw_pool.empty:
+        for pid, pdata in raw_bat_map.items():
+            val = pdata.get("swords")
+            if pd.notna(val):
+                v = float(val)
+                pct = int(round((sw_pool > v).mean() * 98 + 1))
+                pdata["swords_pr"] = max(1, min(99, pct))
+
+    # 計算打者對三大球種 (Fastball / Breaking / Offspeed) 的 xwOBA PR 與 Run Value PR
+    for gname in ("Fastball", "Breaking", "Offspeed"):
+        min_p = 50 if gname != "Offspeed" else 25
+        xw_pool = pd.Series([
+            float(raw_bat_map[pid]["pitch_vs"]["groups"][gname]["xwoba_num"])
+            for pid in qualified_pids
+            if raw_bat_map[pid].get("pitch_vs", {}).get("groups", {}).get(gname, {}).get("pitches", 0) >= min_p
+            and raw_bat_map[pid]["pitch_vs"]["groups"][gname].get("xwoba_num") is not None
+        ])
+        rv_pool = pd.Series([
+            float(raw_bat_map[pid]["pitch_vs"]["groups"][gname]["rv"])
+            for pid in qualified_pids
+            if raw_bat_map[pid].get("pitch_vs", {}).get("groups", {}).get(gname, {}).get("pitches", 0) >= min_p
+            and raw_bat_map[pid]["pitch_vs"]["groups"][gname].get("rv") is not None
+        ])
+        for pid, pdata in raw_bat_map.items():
+            g = pdata.get("pitch_vs", {}).get("groups", {}).get(gname)
+            if not g:
+                continue
+            if g.get("xwoba_num") is not None and not xw_pool.empty:
+                g["xwoba_pr"] = max(1, min(99, int(round((xw_pool < float(g["xwoba_num"])).mean() * 98 + 1))))
+            if g.get("rv") is not None and not rv_pool.empty:
+                g["rv_pr"] = max(1, min(99, int(round((rv_pool < float(g["rv"])).mean() * 98 + 1))))
 
 
 def enrich_official_pitcher_prs(raw_pit_map: dict, pr_pit_dict: dict):
@@ -694,7 +938,7 @@ def enrich_official_pitcher_prs(raw_pit_map: dict, pr_pit_dict: dict):
         if pd.notna(raw_pit_map[pid].get("xera"))
     ])
 
-    for col, pr_col in (("arm_angle", "arm_angle_pr"), ("in_zone_percent", "in_zone_percent_pr")):
+    for col, pr_col in (("arm_angle", "arm_angle_pr"), ("in_zone_percent", "in_zone_percent_pr"), ("rel_height", "rel_height_pr"), ("rel_side", "rel_side_pr"), ("release_extension", "release_extension_pr")):
         pool_s = pd.Series([
             float(raw_pit_map[pid][col])
             for pid in qualified_pids
@@ -841,6 +1085,7 @@ def build_database():
                 yd_cached["est_bat"] = build_raw_percentile_fallback(raw_bat_cached, BATTER_METRICS)
                 with open(cache_path, "w", encoding="utf-8") as cf:
                     json.dump(clean_for_json(yd_cached), cf, ensure_ascii=False, separators=(",", ":"))
+            enrich_batter_style_prs(yd_cached.get("raw_bat", {}), yd_cached.get("pr_bat", {}))
             normalize_batter_ppa(yd_cached.get("fg_bat", {}))
             normalize_pitcher_csw(yd_cached.get("fg_pit", {}))
             normalize_pitcher_pbf(yd_cached.get("fg_pit", {}))
@@ -858,10 +1103,15 @@ def build_database():
         bat_raw_est_pr = build_raw_percentile_fallback(s_bat_raw, BATTER_METRICS)
         pit_raw_est_pr = build_raw_percentile_fallback(s_pit_raw, PITCHER_METRICS)
 
+        pr_bat_dict = (
+            s_bat_pr.drop_duplicates(subset=["player_id"]).set_index("player_id").to_dict("index")
+            if not s_bat_pr.empty else {}
+        )
         pr_pit_dict = (
             s_pit_pr.drop_duplicates(subset=["player_id"]).set_index("player_id").to_dict("index")
             if not s_pit_pr.empty else {}
         )
+        enrich_batter_style_prs(s_bat_raw, pr_bat_dict)
         enrich_official_pitcher_prs(s_pit_raw, pr_pit_dict)
 
         fg_bat = fetch_fangraphs_leaders(yr, "bat")
@@ -1060,6 +1310,51 @@ def build_database():
                 if bat_pr_map.get(k) is not None
             }
 
+            raw_bat_row = yd["raw_bat"].get(mlbam_id) or {}
+            if raw_bat_row.get("launch_angle_avg") is not None and pd.notna(raw_bat_row.get("launch_angle_avg")):
+                bat_sim_raw["Avg LA"] = f"{float(raw_bat_row['launch_angle_avg']):.1f}°"
+            if raw_bat_row.get("launch_angle_avg_pr") is not None:
+                bat_sim_pr["Avg LA"] = raw_bat_row.get("launch_angle_avg_pr")
+
+            if raw_bat_row.get("pull_air_rate") is not None and pd.notna(raw_bat_row.get("pull_air_rate")):
+                pa_str = format_pct_str(raw_bat_row.get("pull_air_rate"))
+                if pa_str is not None:
+                    bat_sim_raw["Pull Air%"] = pa_str
+            if raw_bat_row.get("pull_air_rate_pr") is not None:
+                bat_sim_pr["Pull Air%"] = raw_bat_row.get("pull_air_rate_pr")
+
+            if raw_bat_row.get("swing_length") is not None and pd.notna(raw_bat_row.get("swing_length")):
+                bat_sim_raw["Swing Length"] = f"{float(raw_bat_row['swing_length']):.1f} ft"
+            if raw_bat_row.get("swing_length_pr") is not None:
+                bat_sim_pr["Swing Length"] = raw_bat_row.get("swing_length_pr")
+
+            if raw_bat_row.get("fast_swing_rate") is not None and pd.notna(raw_bat_row.get("fast_swing_rate")):
+                fs_str = format_pct_str(raw_bat_row.get("fast_swing_rate"))
+                if fs_str is not None:
+                    bat_sim_raw["Fast-Swing%"] = fs_str
+            if raw_bat_row.get("fast_swing_rate_pr") is not None:
+                bat_sim_pr["Fast-Swing%"] = raw_bat_row.get("fast_swing_rate_pr")
+
+            if raw_bat_row.get("blast_rate") is not None and pd.notna(raw_bat_row.get("blast_rate")):
+                bl_str = format_pct_str(raw_bat_row.get("blast_rate"))
+                if bl_str is not None:
+                    bat_sim_raw["Blast%"] = bl_str
+            if raw_bat_row.get("blast_rate_pr") is not None:
+                bat_sim_pr["Blast%"] = raw_bat_row.get("blast_rate_pr")
+
+            if raw_bat_row.get("avg_swing_speed") is not None and pd.notna(raw_bat_row.get("avg_swing_speed")):
+                bat_sim_raw["Bat Speed"] = f"{float(raw_bat_row['avg_swing_speed']):.1f} mph"
+            bs_off_pr = (yd["pr_bat"].get(mlbam_id) or {}).get("bat_speed")
+            if bs_off_pr is not None and pd.notna(bs_off_pr):
+                bat_sim_pr["Bat Speed"] = int(bs_off_pr)
+            elif raw_bat_row.get("bat_speed_pr") is not None:
+                bat_sim_pr["Bat Speed"] = raw_bat_row.get("bat_speed_pr")
+
+            if raw_bat_row.get("swords") is not None and pd.notna(raw_bat_row.get("swords")):
+                bat_sim_raw["Swords"] = str(int(round(float(raw_bat_row["swords"]))))
+            if raw_bat_row.get("swords_pr") is not None:
+                bat_sim_pr["Swords"] = raw_bat_row.get("swords_pr")
+
             pit_fg, pit_fg_pr, pit_sim_raw = {}, {}, {}
             pit_sub_role = None
             pit_ip = 0.0
@@ -1114,6 +1409,24 @@ def build_database():
             if raw_pit_row.get("arm_angle") is not None and pd.notna(raw_pit_row.get("arm_angle")):
                 pit_sim_raw["Arm Angle"] = f"{int(round(float(raw_pit_row['arm_angle'])))}°"
 
+            if raw_pit_row.get("rel_height") is not None and pd.notna(raw_pit_row.get("rel_height")):
+                pit_sim_raw["Rel Height"] = f"{float(raw_pit_row['rel_height']):.2f} ft"
+            if raw_pit_row.get("rel_height_pr") is not None:
+                pit_sim_pr["Rel Height"] = raw_pit_row.get("rel_height_pr")
+
+            if raw_pit_row.get("rel_side") is not None and pd.notna(raw_pit_row.get("rel_side")):
+                pit_sim_raw["Rel Side"] = f"{float(raw_pit_row['rel_side']):.2f} ft"
+            if raw_pit_row.get("rel_side_pr") is not None:
+                pit_sim_pr["Rel Side"] = raw_pit_row.get("rel_side_pr")
+
+            if raw_pit_row.get("release_extension") is not None and pd.notna(raw_pit_row.get("release_extension")):
+                pit_sim_raw["Extension"] = f"{float(raw_pit_row['release_extension']):.1f} ft"
+            ext_pr_val = (yd["pr_pit"].get(mlbam_id) or {}).get("extension")
+            if ext_pr_val is not None and pd.notna(ext_pr_val):
+                pit_sim_pr["Extension"] = int(ext_pr_val)
+            elif raw_pit_row.get("release_extension_pr") is not None:
+                pit_sim_pr["Extension"] = raw_pit_row.get("release_extension_pr")
+
             if fg_pit_row:
                 for pk in ("F-Strike%", "CStr%", "CSW%"):
                     p_str = format_pct_str(fg_pit_row.get(pk))
@@ -1126,6 +1439,11 @@ def build_database():
                     pit_sim_raw["P/BF"] = f"{float(pbf_val):.2f}"
                 if pit_pr_map.get("P/BF") is not None:
                     pit_sim_pr["P/BF"] = pit_pr_map.get("P/BF")
+                loc_val = fg_pit_row.get("Location+") or fg_pit_row.get("sp_location")
+                if loc_val is not None and pd.notna(loc_val):
+                    pit_sim_raw["Location+"] = str(int(round(float(loc_val))))
+                if pit_pr_map.get("Location+") is not None:
+                    pit_sim_pr["Location+"] = pit_pr_map.get("Location+")
 
             yr_role = "batter" if has_bat else "pitcher"
             default_role = yr_role
@@ -1143,6 +1461,7 @@ def build_database():
                     "sim_pr": bat_sim_pr,
                     "sim_raw": bat_sim_raw,
                     "pa": bat_pa,
+                    "pitch_vs": raw_bat_row.get("pitch_vs"),
                 }
             if has_pit:
                 season_entry["pitching"] = {
