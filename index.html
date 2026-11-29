@@ -43,21 +43,26 @@
       <div class="flex items-center gap-2 sm:gap-3 w-full md:w-auto justify-between md:justify-start">
         <div class="flex items-center gap-2 min-w-0">
           <span class="bg-red-600 text-[11px] sm:text-xs font-bold px-2 py-1 rounded tracking-wider whitespace-nowrap shrink-0">MLB HUB</span>
-          <h1 class="text-sm sm:text-lg font-bold tracking-tight whitespace-nowrap truncate">球員整合數據儀表板</h1>
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight whitespace-nowrap truncate" data-i18n-zh="球員整合數據儀表板" data-i18n-en="Player Analytics Hub">球員整合數據儀表板</h1>
         </div>
 
-        <div class="inline-flex rounded-lg bg-slate-800 p-1 border border-slate-700 shrink-0">
-          <button id="navBtnSingle" onclick="switchAppView('single')" class="px-2 sm:px-3 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition whitespace-nowrap">
-            <span class="sm:hidden">單人</span>
-            <span class="hidden sm:inline">單人總覽</span>
-          </button>
-          <button id="navBtnCompare" onclick="switchAppView('compare')" class="px-2 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap">
-            <span class="sm:hidden">⚔️ 對決</span>
-            <span class="hidden sm:inline">⚔️ 球員對決</span>
-          </button>
-          <button id="navBtnScanner" onclick="switchAppView('scanner')" class="px-2 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap">
-            <span class="sm:hidden">🔥 雷達</span>
-            <span class="hidden sm:inline">🔥 Sleeper / Risk</span>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="inline-flex rounded-lg bg-slate-800 p-1 border border-slate-700 shrink-0">
+            <button id="navBtnSingle" onclick="switchAppView('single')" class="px-2 sm:px-3 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition whitespace-nowrap">
+              <span class="sm:hidden" data-i18n-zh="單人" data-i18n-en="Player">單人</span>
+              <span class="hidden sm:inline" data-i18n-zh="單人總覽" data-i18n-en="Overview">單人總覽</span>
+            </button>
+            <button id="navBtnCompare" onclick="switchAppView('compare')" class="px-2 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap">
+              <span class="sm:hidden" data-i18n-zh="⚔️ 對決" data-i18n-en="⚔️ VS">⚔️ 對決</span>
+              <span class="hidden sm:inline" data-i18n-zh="⚔️ 球員對決" data-i18n-en="⚔️ Compare">⚔️ 球員對決</span>
+            </button>
+            <button id="navBtnScanner" onclick="switchAppView('scanner')" class="px-2 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap">
+              <span class="sm:hidden" data-i18n-zh="🔥 雷達" data-i18n-en="🔥 Radar">🔥 雷達</span>
+              <span class="hidden sm:inline">🔥 Sleeper / Risk</span>
+            </button>
+          </div>
+          <button id="langToggleBtn" onclick="toggleLang()" class="px-2 py-1.5 text-xs font-extrabold rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 transition whitespace-nowrap shrink-0 cursor-pointer" title="切換語言 / Switch Language">
+            <span class="text-amber-300">中</span><span class="text-slate-500 mx-0.5">/</span><span class="text-slate-400">EN</span>
           </button>
         </div>
       </div>
@@ -74,7 +79,7 @@
           <input
             type="text"
             id="searchInput"
-            placeholder="輸入球員英文姓名 (如 Ohtani, Trout)..."
+            placeholder="輸入球員英文姓名 (如 Ohtani, Trout)..." data-i18n-ph-zh="輸入球員英文姓名 (如 Ohtani, Trout)..." data-i18n-ph-en="Search player name (e.g. Ohtani, Trout)..."
             class="w-full bg-slate-800 text-white placeholder-slate-400 border border-slate-700 rounded-lg px-3 sm:px-4 py-2 text-xs sm:text-sm focus:outline-none focus:border-blue-500"
             autocomplete="off"
           />
@@ -83,12 +88,12 @@
       </div>
 
       <div id="compareHeaderControls" class="hidden items-center justify-between sm:justify-end gap-2 w-full md:w-auto">
-        <span class="text-xs text-slate-400 font-semibold whitespace-nowrap">比對身分：</span>
+        <span class="text-xs text-slate-400 font-semibold whitespace-nowrap" data-i18n-zh="比對身分：" data-i18n-en="Role:">比對身分：</span>
         <div class="inline-flex rounded-lg bg-slate-800 p-1 border border-slate-700">
-          <button id="cmpRoleBat" onclick="setCompareRole('batter')" class="px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md bg-emerald-600 text-white transition whitespace-nowrap">
+          <button id="cmpRoleBat" onclick="setCompareRole('batter')" class="px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md bg-emerald-600 text-white transition whitespace-nowrap" data-i18n-zh="打者對決" data-i18n-en="Batters">
             打者對決
           </button>
-          <button id="cmpRolePit" onclick="setCompareRole('pitcher')" class="px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap">
+          <button id="cmpRolePit" onclick="setCompareRole('pitcher')" class="px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap" data-i18n-zh="投手對決" data-i18n-en="Pitchers">
             投手對決
           </button>
         </div>
@@ -116,10 +121,10 @@
                 <div class="flex items-center gap-2 flex-wrap mt-1">
                   <span id="playerMeta" class="text-xs sm:text-sm text-slate-500">-</span>
                   <div id="twoWaySwitch" class="hidden inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-300">
-                    <button id="btnModeBat" onclick="switchRoleMode('batter')" class="px-2.5 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition whitespace-nowrap">
+                    <button id="btnModeBat" onclick="switchRoleMode('batter')" class="px-2.5 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition whitespace-nowrap" data-i18n-zh="打者 (Batting)" data-i18n-en="Batting">
                       打者 (Batting)
                     </button>
-                    <button id="btnModePit" onclick="switchRoleMode('pitcher')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">
+                    <button id="btnModePit" onclick="switchRoleMode('pitcher')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap" data-i18n-zh="投手 (Pitching)" data-i18n-en="Pitching">
                       投手 (Pitching)
                     </button>
                   </div>
@@ -152,22 +157,22 @@
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 mb-3">
             <span class="text-xs font-bold uppercase tracking-wider text-blue-400 flex items-center gap-1.5 flex-wrap">
               <span class="w-2 h-2 rounded-full bg-blue-400 shrink-0"></span>
-              <span id="topStatYearLabel">2026</span> 球季 MLB 官方數據 · <span id="topSplitTitle" class="text-amber-300">全季總計</span>
+              <span id="topStatYearLabel">2026</span> <span data-i18n-zh="球季 MLB 官方數據 ·" data-i18n-en="MLB Official Stats ·">球季 MLB 官方數據 ·</span> <span id="topSplitTitle" class="text-amber-300">全季總計</span>
               <div id="seasonTeamControls" class="hidden inline-flex items-center gap-1 ml-1"></div>
             </span>
 
             <div class="flex flex-wrap gap-1.5" id="splitTabs">
-              <button data-split="season" data-title="全季總計" class="split-btn bg-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded transition">全季總計</button>
+              <button data-split="season" data-title="全季總計" data-i18n-zh="全季總計" data-i18n-en="Season" class="split-btn bg-blue-600 text-white text-xs font-semibold px-2.5 py-1 rounded transition">全季總計</button>
               <button data-split="vl" data-title="對左投 (vs LHP)" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">對左投</button>
               <button data-split="vr" data-title="對右投 (vs RHP)" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">對右投</button>
-              <button data-split="h" data-title="主場 (Home)" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">主場</button>
-              <button data-split="a" data-title="客場 (Away)" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">客場</button>
-              <button data-split="risp" data-title="得點圈有人 (RISP)" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">得點圈</button>
-              <button data-split="byMonth" data-title="逐月表現 (Month)" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">逐月 (Month)</button>
+              <button data-split="h" data-title="主場 (Home)" data-i18n-zh="主場" data-i18n-en="Home" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">主場</button>
+              <button data-split="a" data-title="客場 (Away)" data-i18n-zh="客場" data-i18n-en="Away" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">客場</button>
+              <button data-split="risp" data-title="得點圈有人 (RISP)" data-i18n-zh="得點圈" data-i18n-en="RISP" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">得點圈</button>
+              <button data-split="byMonth" data-title="逐月表現 (Month)" data-i18n-zh="逐月 (Month)" data-i18n-en="By Month" class="split-btn bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-2.5 py-1 rounded transition">逐月 (Month)</button>
             </div>
           </div>
 
-          <div id="topSeasonStatGrid" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2 text-center"></div>
+          <div id="topSeasonStatGrid" class="grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5 sm:gap-2 text-center"></div>
 
           <div id="topMonthlyTableWrapper" class="hidden overflow-x-auto mt-1">
             <table class="w-full text-xs text-right border-collapse">
@@ -209,7 +214,7 @@
 
           <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4">
             <div class="flex items-center justify-between border-b pb-2 mb-3">
-              <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider">FanGraphs 進階指標 (附聯盟 PR)</h4>
+              <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider" data-i18n-zh="FanGraphs 進階指標 (附聯盟 PR)" data-i18n-en="FanGraphs Advanced (w/ PR)">FanGraphs 進階指標 (附聯盟 PR)</h4>
               <span id="fgYearTag" class="text-xs text-slate-400 font-semibold whitespace-nowrap">2026</span>
             </div>
             <div id="fgMetricsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center"></div>
@@ -217,8 +222,8 @@
             <!-- 獨立風格輪廓區 (中性特徵 + 當年度聯盟平均對照) -->
             <div id="styleProfileSection" class="hidden mt-4 pt-3.5 border-t border-slate-200">
               <div class="flex flex-wrap items-center justify-between gap-1 mb-2.5">
-                <h5 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider">風格輪廓 (Profile & Approach)</h5>
-                <span class="text-[10px] text-slate-400 font-semibold">中性特徵 · 附當季聯盟平均</span>
+                <h5 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider" data-i18n-zh="風格輪廓 (Profile & Approach)" data-i18n-en="Profile & Approach">風格輪廓 (Profile & Approach)</h5>
+                <span class="text-[10px] text-slate-400 font-semibold" data-i18n-zh="中性特徵 · 附當季聯盟平均" data-i18n-en="Neutral Traits · w/ Lg Avg">中性特徵 · 附當季聯盟平均</span>
               </div>
               <div id="styleProfileGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center"></div>
             </div>
@@ -232,7 +237,7 @@
           <div class="flex items-center justify-between border-b border-slate-200 pb-3 mb-4 gap-2">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2.5 h-6 bg-cyan-600 rounded-sm shrink-0"></span>
-              <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate">Pitch Arsenal (球種使用率與均速)</h3>
+              <h3 class="text-sm sm:text-base font-bold text-slate-900 truncate" data-i18n-zh="Pitch Arsenal (球種使用率與均速)" data-i18n-en="Pitch Arsenal (Usage & Velo)">Pitch Arsenal (球種使用率與均速)</h3>
             </div>
             <span id="arsenalYearBadge" class="text-xs font-semibold bg-slate-100 text-slate-600 px-2.5 py-1 rounded whitespace-nowrap shrink-0">2026</span>
           </div>
@@ -245,7 +250,7 @@
               <span class="w-2.5 h-6 bg-rose-600 rounded-sm shrink-0"></span>
               <h3 id="pitchUsageTitle" class="text-sm sm:text-base font-bold text-slate-900">2026 Pitch Usage (vs. LHH / RHH)</h3>
             </div>
-            <span class="text-[11px] sm:text-xs text-slate-400 pl-4 sm:pl-0">中間為左右打 Pitch Run Value</span>
+            <span class="text-[11px] sm:text-xs text-slate-400 pl-4 sm:pl-0" data-i18n-zh="中間為左右打 Pitch Run Value" data-i18n-en="Center = Pitch Run Value vs LHH / RHH">中間為左右打 Pitch Run Value</span>
           </div>
           <div id="pitchUsageSplits"></div>
         </div>
@@ -265,7 +270,7 @@
             <input
               type="text"
               id="cmpSearch1"
-              placeholder="搜尋 Player 1 英文姓名..."
+              placeholder="搜尋 Player 1 英文姓名..." data-i18n-ph-zh="搜尋 Player 1 英文姓名..." data-i18n-ph-en="Search Player 1 name..."
               class="w-full bg-slate-50 text-slate-800 placeholder-slate-400 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"
               autocomplete="off"
             />
@@ -298,7 +303,7 @@
             <input
               type="text"
               id="cmpSearch2"
-              placeholder="搜尋 Player 2 英文姓名..."
+              placeholder="搜尋 Player 2 英文姓名..." data-i18n-ph-zh="搜尋 Player 2 英文姓名..." data-i18n-ph-en="Search Player 2 name..."
               class="w-full bg-slate-50 text-slate-800 placeholder-slate-400 border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-rose-500"
               autocomplete="off"
             />
@@ -332,17 +337,17 @@
         </div>
 
         <div class="bg-emerald-50/70 border-y border-emerald-200 px-4 py-2 text-center">
-          <span class="text-xs font-extrabold text-emerald-800 uppercase tracking-widest">FanGraphs Advanced Metrics (實測值 & 聯盟 PR)</span>
+          <span class="text-xs font-extrabold text-emerald-800 uppercase tracking-widest" data-i18n-zh="FanGraphs Advanced Metrics (實測值 & 聯盟 PR)" data-i18n-en="FanGraphs Advanced Metrics (Actual & League PR)">FanGraphs Advanced Metrics (實測值 & 聯盟 PR)</span>
         </div>
         <div id="cmpFgRows" class="divide-y divide-slate-100 px-3 sm:px-6 py-2"></div>
 
         <div class="bg-red-50/70 border-y border-red-200 px-4 py-2 text-center">
-          <span class="text-xs font-extrabold text-red-800 uppercase tracking-widest">Baseball Savant Statcast Rankings (實測值 & 官方 PR)</span>
+          <span class="text-xs font-extrabold text-red-800 uppercase tracking-widest" data-i18n-zh="Baseball Savant Statcast Rankings (實測值 & 官方 PR)" data-i18n-en="Baseball Savant Statcast Rankings (Actual & Official PR)">Baseball Savant Statcast Rankings (實測值 & 官方 PR)</span>
         </div>
         <div id="cmpSavantRows" class="divide-y divide-slate-100 px-3 sm:px-6 py-2"></div>
 
         <div class="bg-slate-100 border-y border-slate-200 px-4 py-2 text-center">
-          <span class="text-xs font-extrabold text-slate-700 uppercase tracking-widest">Profile & Approach (風格輪廓對照 · 中性特徵非好壞評級)</span>
+          <span class="text-xs font-extrabold text-slate-700 uppercase tracking-widest" data-i18n-zh="Profile & Approach (風格輪廓對照 · 中性特徵非好壞評級)" data-i18n-en="Profile & Approach (Neutral Traits · Not Good/Bad)">Profile & Approach (風格輪廓對照 · 中性特徵非好壞評級)</span>
         </div>
         <div id="cmpStyleRows" class="divide-y divide-slate-100 px-3 sm:px-6 py-2"></div>
       </section>
@@ -354,10 +359,10 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-3">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <span>🔥 Top 10 Sleeper / Risk 掃描雷達</span>
+              <span data-i18n-zh="🔥 Top 10 Sleeper / Risk 掃描雷達" data-i18n-en="🔥 Top 10 Sleeper / Risk Radar">🔥 Top 10 Sleeper / Risk 掃描雷達</span>
             </h2>
             <p class="text-xs text-slate-500 mt-0.5">
-              以底層物理與技能輪廓計算前 5 名相似球員之「群組均值」，找出與當季帳面成績落差最大的反彈潛力與回歸風險名單。
+              <span data-i18n-zh="以底層物理與技能輪廓計算前 5 名相似球員之「群組均值」，找出與當季帳面成績落差最大的反彈潛力與回歸風險名單。" data-i18n-en="Compares each player against the average of their top 5 skill/profile comps to surface the biggest buy-low sleepers and regression risks.">以底層物理與技能輪廓計算前 5 名相似球員之「群組均值」，找出與當季帳面成績落差最大的反彈潛力與回歸風險名單。</span>
             </p>
           </div>
           <span id="scanMetaInfo" class="text-xs font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded self-start sm:self-auto whitespace-nowrap">
@@ -368,13 +373,13 @@
         <div class="flex flex-wrap items-center gap-3">
           <!-- 目標年度 -->
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <span class="text-xs font-bold text-slate-500 whitespace-nowrap">目標球季</span>
+            <span class="text-xs font-bold text-slate-500 whitespace-nowrap" data-i18n-zh="目標球季" data-i18n-en="Target Season">目標球季</span>
             <select id="scanTargetYear" onchange="onScanTargetYearChange()" class="bg-transparent text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none cursor-pointer"></select>
           </div>
 
           <!-- 比對年份區間 -->
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
-            <span class="text-xs font-bold text-slate-500 whitespace-nowrap">比對池範圍</span>
+            <span class="text-xs font-bold text-slate-500 whitespace-nowrap" data-i18n-zh="比對池範圍" data-i18n-en="Comp Pool">比對池範圍</span>
             <select id="scanPoolFrom" onchange="onScanRangeChange('from', this.value)" class="bg-transparent text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none cursor-pointer"></select>
             <span class="text-slate-400 text-xs">–</span>
             <select id="scanPoolTo" onchange="onScanRangeChange('to', this.value)" class="bg-transparent text-xs sm:text-sm font-extrabold text-slate-900 focus:outline-none cursor-pointer"></select>
@@ -382,10 +387,10 @@
 
           <!-- 身分與模式 -->
           <div class="inline-flex rounded-lg bg-slate-100 p-1 border border-slate-200 flex-wrap gap-0.5">
-            <button id="scanRoleBatFull" onclick="setScanRole('batter_full')" class="px-2.5 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition whitespace-nowrap">打者 (完整)</button>
-            <button id="scanRoleBatPure" onclick="setScanRole('batter_batting')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">打者 (純打擊)</button>
-            <button id="scanRolePitSP" onclick="setScanRole('pitcher_sp')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">先發 (SP)</button>
-            <button id="scanRolePitRP" onclick="setScanRole('pitcher_rp')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap">後援 (RP)</button>
+            <button id="scanRoleBatFull" onclick="setScanRole('batter_full')" class="px-2.5 py-1 text-xs font-bold rounded-md bg-blue-600 text-white transition whitespace-nowrap" data-i18n-zh="打者 (完整)" data-i18n-en="Batters (Full)">打者 (完整)</button>
+            <button id="scanRoleBatPure" onclick="setScanRole('batter_batting')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap" data-i18n-zh="打者 (純打擊)" data-i18n-en="Batters (Pure Bat)">打者 (純打擊)</button>
+            <button id="scanRolePitSP" onclick="setScanRole('pitcher_sp')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap" data-i18n-zh="先發 (SP)" data-i18n-en="Starters (SP)">先發 (SP)</button>
+            <button id="scanRolePitRP" onclick="setScanRole('pitcher_rp')" class="px-2.5 py-1 text-xs font-bold rounded-md text-slate-600 hover:text-slate-900 transition whitespace-nowrap" data-i18n-zh="後援 (RP)" data-i18n-en="Relievers (RP)">後援 (RP)</button>
           </div>
 
           <!-- 排序指標 -->
@@ -399,7 +404,7 @@
           <div class="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1">
             <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none whitespace-nowrap" title="勾選後僅顯示 5 位相似球員平均相似度大於等於指定數值之球員">
               <input type="checkbox" id="scanUseMinSim" checked onchange="onScanMinSimToggle(this.checked)" class="rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
-              <span>最低均似度 ≥</span>
+              <span data-i18n-zh="最低均似度 ≥" data-i18n-en="Min Avg Sim ≥">最低均似度 ≥</span>
             </label>
             <input type="number" id="scanMinSimInput" value="72" min="1" max="99" step="1"
                    oninput="onScanMinSimValChange(this.value)"
@@ -412,7 +417,7 @@
             <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 cursor-pointer select-none whitespace-nowrap"
                    title="預設帶入當年度合規平均：Sleeper 僅保留群組均值達標者（濾掉極爛變普通），Risk 僅保留實測表現達標者">
               <input type="checkbox" id="scanUseQual" checked onchange="onScanQualToggle(this.checked)" class="rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
-              <span>品質門檻 <span id="scanQualMetricLbl" class="text-indigo-700">fWAR/600PA</span> <span id="scanQualOp">≥</span></span>
+              <span><span data-i18n-zh="品質門檻" data-i18n-en="Quality Floor">品質門檻</span> <span id="scanQualMetricLbl" class="text-indigo-700">fWAR/600PA</span> <span id="scanQualOp">≥</span></span>
             </label>
             <input type="number" id="scanQualInput" value="2.2" step="0.1"
                    oninput="onScanQualValChange(this.value)"
@@ -427,7 +432,7 @@
         <section class="bg-white rounded-xl shadow-sm border border-emerald-200 overflow-hidden">
           <div class="bg-emerald-700 text-white px-4 py-3 flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-extrabold text-sm sm:text-base tracking-wide">🚀 Top 10 Sleeper（反彈潛力）</h3>
+              <h3 class="font-extrabold text-sm sm:text-base tracking-wide" data-i18n-zh="🚀 Top 10 Sleeper（反彈潛力）" data-i18n-en="🚀 Top 10 Sleepers (Buy-Low)">🚀 Top 10 Sleeper（反彈潛力）</h3>
               <p id="sleeperSubDesc" class="text-[11px] text-emerald-100">群組均值 &gt; 實際表現（底層工具優於帳面成績）</p>
             </div>
             <span id="sleeperMetricBadge" class="text-xs font-bold bg-emerald-800 px-2 py-0.5 rounded whitespace-nowrap">fWAR/600PA</span>
@@ -437,11 +442,11 @@
               <thead class="bg-emerald-50/70 text-emerald-900 border-b border-emerald-200 text-[11px] uppercase">
                 <tr>
                   <th class="py-2 px-2.5 text-center w-9">#</th>
-                  <th class="py-2 px-2 text-left">球員</th>
-                  <th class="py-2 px-2 text-right whitespace-nowrap">實測</th>
-                  <th class="py-2 px-2 text-right whitespace-nowrap">群組均值</th>
-                  <th class="py-2 px-2.5 text-right whitespace-nowrap">差值</th>
-                  <th class="py-2 px-2.5 text-right whitespace-nowrap">均似度</th>
+                  <th class="py-2 px-2 text-left" data-i18n-zh="球員" data-i18n-en="Player">球員</th>
+                  <th class="py-2 px-2 text-right whitespace-nowrap" data-i18n-zh="實測" data-i18n-en="Actual">實測</th>
+                  <th class="py-2 px-2 text-right whitespace-nowrap" data-i18n-zh="群組均值" data-i18n-en="Comp Avg">群組均值</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap" data-i18n-zh="差值" data-i18n-en="Diff">差值</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap" data-i18n-zh="均似度" data-i18n-en="Avg Sim">均似度</th>
                 </tr>
               </thead>
               <tbody id="sleeperTableBody" class="divide-y divide-slate-100"></tbody>
@@ -453,7 +458,7 @@
         <section class="bg-white rounded-xl shadow-sm border border-rose-200 overflow-hidden">
           <div class="bg-rose-700 text-white px-4 py-3 flex items-center justify-between gap-2">
             <div>
-              <h3 class="font-extrabold text-sm sm:text-base tracking-wide">⚠️ Top 10 Risk（回歸風險）</h3>
+              <h3 class="font-extrabold text-sm sm:text-base tracking-wide" data-i18n-zh="⚠️ Top 10 Risk（回歸風險）" data-i18n-en="⚠️ Top 10 Risks (Regression)">⚠️ Top 10 Risk（回歸風險）</h3>
               <p id="riskSubDesc" class="text-[11px] text-rose-100">實際表現 &gt; 群組均值（帳面成績高於底層預期）</p>
             </div>
             <span id="riskMetricBadge" class="text-xs font-bold bg-rose-800 px-2 py-0.5 rounded whitespace-nowrap">fWAR/600PA</span>
@@ -463,11 +468,11 @@
               <thead class="bg-rose-50/70 text-rose-900 border-b border-rose-200 text-[11px] uppercase">
                 <tr>
                   <th class="py-2 px-2.5 text-center w-9">#</th>
-                  <th class="py-2 px-2 text-left">球員</th>
-                  <th class="py-2 px-2 text-right whitespace-nowrap">實測</th>
-                  <th class="py-2 px-2 text-right whitespace-nowrap">群組均值</th>
-                  <th class="py-2 px-2.5 text-right whitespace-nowrap">差值</th>
-                  <th class="py-2 px-2.5 text-right whitespace-nowrap">均似度</th>
+                  <th class="py-2 px-2 text-left" data-i18n-zh="球員" data-i18n-en="Player">球員</th>
+                  <th class="py-2 px-2 text-right whitespace-nowrap" data-i18n-zh="實測" data-i18n-en="Actual">實測</th>
+                  <th class="py-2 px-2 text-right whitespace-nowrap" data-i18n-zh="群組均值" data-i18n-en="Comp Avg">群組均值</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap" data-i18n-zh="差值" data-i18n-en="Diff">差值</th>
+                  <th class="py-2 px-2.5 text-right whitespace-nowrap" data-i18n-zh="均似度" data-i18n-en="Avg Sim">均似度</th>
                 </tr>
               </thead>
               <tbody id="riskTableBody" class="divide-y divide-slate-100"></tbody>
@@ -493,6 +498,76 @@
   </div>
 
   <script>
+    let currentLang = localStorage.getItem('mlb_hub_lang') || 'zh';
+    const t = (zh, en) => (currentLang === 'en' ? en : zh);
+    const EN_MONTHS = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    function formatMonthLabel(m, fallback) {
+      if (!m) return fallback || '-';
+      return currentLang === 'en' ? (EN_MONTHS[Number(m)] || `M${m}`) : `${m} 月`;
+    }
+
+    function applyStaticI18n() {
+      document.documentElement.lang = currentLang === 'en' ? 'en' : 'zh-TW';
+      document.title = t('MLB 球員全維度數據儀表板', 'MLB Player Analytics Hub');
+
+      document.querySelectorAll('[data-i18n-zh]').forEach(el => {
+        el.textContent = currentLang === 'en' ? el.dataset.i18nEn : el.dataset.i18nZh;
+      });
+      document.querySelectorAll('[data-i18n-ph-zh]').forEach(el => {
+        el.placeholder = currentLang === 'en' ? el.dataset.i18nPhEn : el.dataset.i18nPhZh;
+      });
+
+      const langBtn = document.getElementById('langToggleBtn');
+      if (langBtn) {
+        langBtn.innerHTML = currentLang === 'en'
+          ? '<span class="text-slate-400">中</span><span class="text-slate-500 mx-0.5">/</span><span class="text-amber-300">EN</span>'
+          : '<span class="text-amber-300">中</span><span class="text-slate-500 mx-0.5">/</span><span class="text-slate-400">EN</span>';
+      }
+
+      ['yearSelect', 'cmpYear1', 'cmpYear2', 'scanTargetYear'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        if (!sel) return;
+        Array.from(sel.options).forEach(opt => {
+          opt.textContent = currentLang === 'en' ? `${opt.value} Season` : `${opt.value} 球季`;
+        });
+      });
+
+      const splitTitleMap = {
+        season: t('全季總計', 'Season Totals'),
+        h: t('主場 (Home)', 'Home'),
+        a: t('客場 (Away)', 'Away'),
+        risp: t('得點圈有人 (RISP)', 'RISP'),
+        byMonth: t('逐月表現 (Month)', 'By Month'),
+      };
+      for (const [code, title] of Object.entries(splitTitleMap)) {
+        const btn = document.querySelector(`#splitTabs button[data-split="${code}"]`);
+        if (btn) btn.dataset.title = title;
+      }
+      syncSplitTabLabels(activeRoleMode);
+    }
+
+    function toggleLang() {
+      currentLang = currentLang === 'zh' ? 'en' : 'zh';
+      localStorage.setItem('mlb_hub_lang', currentLang);
+      applyStaticI18n();
+      syncCompareRoleButtons();
+      syncScannerButtons();
+      const targetYear = String(document.getElementById('scanTargetYear')?.value || currentYear);
+      const meta = getScannerMetricMeta(scanRole, scanMetric);
+      const avg = getScannerYearAvg(targetYear, scanRole, scanMetric);
+      const hint = document.getElementById('scanQualAvgHint');
+      if (hint) hint.textContent = t(`(${targetYear} 均 ${formatScanNum(avg, meta.decimals)})`, `(${targetYear} avg ${formatScanNum(avg, meta.decimals)})`);
+
+      if (appView === 'single' && currentPlayer) {
+        renderCurrentPlayerForYear();
+      } else if (appView === 'compare') {
+        renderSimilarPlayersInCompare();
+        renderComparisonTables();
+      } else if (appView === 'scanner') {
+        runScanner();
+      }
+    }
+
     let db = { years: [2026], default_year: 2026, players: {} };
     let currentPlayer = null;
     let currentYear = "2026";
@@ -500,6 +575,9 @@
     let activeRoleMode = 'batter';
     let pitcherSubType = 'SP';
     let basePosAbbr = '-';
+    let currentStartUsage = null;
+    let currentReliefUsage = null;
+    let currentUsageLoading = false;
     let selectedSeasonTeam = 'ALL';
     let currentSeasonTeams = [];
 
@@ -542,33 +620,88 @@
 
     // ==================== 風格輪廓標籤 (Arm Angle 採絕對角度，其餘採 5 段 PR) ====================
     const STYLE_LABELS = {
-      'GB%':       { vlow: '極端飛球',     low: '飛球傾向', mid: '均衡彈道', high: '滾球傾向', vhigh: '極端滾球' },
-      'Pull%':     { vlow: '極端反方向',   low: '廣角傾向', mid: '均衡噴射', high: '拉打傾向', vhigh: '極端強拉' },
-      'Z-Swing%':  { vlow: '極度耐心',     low: '耐心選球', mid: '均衡出棒', high: '積極出棒', vhigh: '極度積極' },
-      'Zone%':     { vlow: '極端邊角',     low: '邊角引誘', mid: '均衡進壘', high: '積極進壘', vhigh: '狂塞好球帶' },
-      'Arm Angle': { vlow: '下勾/極低側投', low: '低肩/側投', mid: '四分之三', high: '偏高壓',   vhigh: '高壓正投' },
+      'GB%':       { vlow: ['極少滾球', 'Very Low GB'],      low: ['低滾球型', 'Low GB'],         mid: ['均衡彈道', 'Balanced'],    high: ['滾球傾向', 'Groundball'],     vhigh: ['極端滾球', 'Extreme GB'] },
+      'Pull%':     { vlow: ['極少拉打', 'Very Low Pull'],    low: ['廣角傾向', 'All-Fields'],     mid: ['均衡噴射', 'Balanced'],    high: ['拉打傾向', 'Pull Heavy'],     vhigh: ['極端強拉', 'Extreme Pull'] },
+      'Z-Swing%':  { vlow: ['極度耐心', 'Ultra Patient'],    low: ['耐心選球', 'Patient'],        mid: ['均衡出棒', 'Balanced'],    high: ['積極出棒', 'Aggressive'],     vhigh: ['極度積極', 'Hyper Aggressive'] },
+      'Zone%':     { vlow: ['極端邊角', 'Extreme Nibbler'],  low: ['邊角引誘', 'Edge Nibbler'],   mid: ['均衡進壘', 'Balanced'],    high: ['積極進壘', 'Zone Attacker'],  vhigh: ['狂塞好球帶', 'Zone Pounder'] },
+      'Arm Angle': { vlow: ['下勾/極低側投', 'Submarine'],   low: ['低肩/側投', 'Sidearm'],       mid: ['四分之三', '3/4 Slot'],    high: ['偏高壓', 'High 3/4'],         vhigh: ['高壓正投', 'Over-the-Top'] },
     };
 
-    function getStyleTag(metric, pr, valStr = null) {
+    function getStyleTag(metric, pr, valStr = null, simPr = null) {
       if (metric === 'Arm Angle') {
         const deg = parseStyleNum(valStr);
         if (!isNaN(deg)) {
-          if (deg < 0)   return { text: '下勾',         cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
-          if (deg < 20)  return { text: '側投',         cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
-          if (deg <= 32) return { text: '低肩四分之三', cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
-          if (deg <= 47) return { text: '四分之三',     cls: 'bg-slate-100 text-slate-600 border-slate-200' };
-          if (deg <= 59) return { text: '偏高壓',       cls: 'bg-violet-50 text-violet-700 border-violet-200' };
-          return { text: '高壓正投', cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+          if (deg < 0)   return { text: t('下勾', 'Submarine'),          cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+          if (deg < 20)  return { text: t('側投', 'Sidearm'),            cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+          if (deg <= 32) return { text: t('低肩四分之三', 'Low 3/4'),     cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          if (deg <= 47) return { text: t('四分之三', '3/4 Slot'),        cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+          if (deg <= 59) return { text: t('偏高壓', 'High 3/4'),          cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+          return { text: t('高壓正投', 'Over-the-Top'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+        }
+      }
+      if (metric === 'GB%' && pr !== null && pr !== undefined && simPr) {
+        const gPr = Number(pr);
+        const ldPr = simPr['LD%'] !== undefined && simPr['LD%'] !== null ? Number(simPr['LD%']) : null;
+        const fbPr = simPr['FB%'] !== undefined && simPr['FB%'] !== null ? Number(simPr['FB%']) : null;
+        if (gPr >= 90) return { text: t('極端滾球', 'Extreme GB'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+        if (gPr >= 71) return { text: t('滾球傾向', 'Groundball'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+        if (ldPr !== null && fbPr !== null) {
+          if (gPr <= 29) {
+            if (fbPr >= 71 && fbPr >= ldPr + 10) {
+              return fbPr >= 90
+                ? { text: t('極端飛球', 'Extreme FB'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+                : { text: t('飛球傾向', 'Flyball'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+            }
+            if (ldPr >= 71 && ldPr >= fbPr + 10) {
+              return ldPr >= 90
+                ? { text: t('極端平飛', 'Extreme LD'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+                : { text: t('平飛球型', 'Line Drive'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+            }
+            return gPr <= 10
+              ? { text: t('極少滾球', 'Very Low GB'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+              : { text: t('低滾球型', 'Low GB'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          }
+          if (fbPr >= 85 && fbPr >= ldPr + 10) return { text: t('飛球傾向', 'Flyball'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          if (ldPr >= 85 && ldPr >= fbPr + 10) return { text: t('平飛球型', 'Line Drive'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          return { text: t('均衡彈道', 'Balanced'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+        }
+      }
+      if (metric === 'Pull%' && pr !== null && pr !== undefined && simPr) {
+        const pPr = Number(pr);
+        const cPr = simPr['Cent%'] !== undefined && simPr['Cent%'] !== null ? Number(simPr['Cent%']) : null;
+        const oPr = simPr['Oppo%'] !== undefined && simPr['Oppo%'] !== null ? Number(simPr['Oppo%']) : null;
+        if (pPr >= 90) return { text: t('極端強拉', 'Extreme Pull'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+        if (pPr >= 71) return { text: t('拉打傾向', 'Pull Heavy'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+        if (cPr !== null && oPr !== null) {
+          if (pPr <= 29) {
+            if (oPr >= 71 && oPr >= cPr + 10) {
+              return oPr >= 90
+                ? { text: t('極端反方向', 'Extreme Oppo'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+                : { text: t('反方向傾向', 'Oppo Heavy'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+            }
+            if (cPr >= 71 && cPr >= oPr + 10) {
+              return cPr >= 90
+                ? { text: t('極端中路', 'Extreme Center'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+                : { text: t('中路傾向', 'Up the Middle'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+            }
+            return pPr <= 10
+              ? { text: t('極端廣角', 'Extreme Spray'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' }
+              : { text: t('廣角傾向', 'All-Fields'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          }
+          if (oPr >= 85 && oPr >= cPr + 10) return { text: t('反方向傾向', 'Oppo Heavy'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          if (cPr >= 85 && cPr >= oPr + 10) return { text: t('中路傾向', 'Up the Middle'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          return { text: t('均衡噴射', 'Balanced'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
         }
       }
       const cfg = STYLE_LABELS[metric];
       if (!cfg || pr === null || pr === undefined) return null;
       const n = Number(pr);
-      if (n <= 10) return { text: cfg.vlow,  cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
-      if (n <= 29) return { text: cfg.low,   cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
-      if (n >= 90) return { text: cfg.vhigh, cls: 'bg-violet-100 text-violet-800 border-violet-300' };
-      if (n >= 71) return { text: cfg.high,  cls: 'bg-violet-50 text-violet-700 border-violet-200' };
-      return { text: cfg.mid, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      const pick = (pair) => t(pair[0], pair[1]);
+      if (n <= 10) return { text: pick(cfg.vlow),  cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+      if (n <= 29) return { text: pick(cfg.low),   cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+      if (n >= 90) return { text: pick(cfg.vhigh), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+      if (n >= 71) return { text: pick(cfg.high),  cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+      return { text: pick(cfg.mid), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
     }
 
     let styleAvgCache = {};
@@ -582,7 +715,7 @@
       const cacheKey = `${year}_${role}`;
       if (styleAvgCache[cacheKey]) return styleAvgCache[cacheKey];
 
-      const keys = role === 'batter' ? ['GB%', 'Pull%', 'Z-Swing%'] : ['Zone%', 'Arm Angle'];
+      const keys = role === 'batter' ? ['GB%', 'LD%', 'FB%', 'Pull%', 'Cent%', 'Oppo%', 'O-Swing%', 'Z-Swing%', 'O-Contact%', 'Z-Contact%'] : ['Zone%', 'F-Strike%', 'CStr%', 'CSW%', 'Arm Angle'];
       const qualSums = Object.fromEntries(keys.map(k => [k, 0]));
       const qualCnts = Object.fromEntries(keys.map(k => [k, 0]));
       const allSums = Object.fromEntries(keys.map(k => [k, 0]));
@@ -626,11 +759,12 @@
       const valNum = parseStyleNum(valStr);
       const isDeg = metric === 'Arm Angle';
       const avgText = isDeg ? `${Math.round(lgAvg)}°` : `${lgAvg.toFixed(1)}%`;
-      if (isNaN(valNum)) return `聯盟 ${avgText}`;
+      const lgLbl = t('聯盟', 'Lg');
+      if (isNaN(valNum)) return `${lgLbl} ${avgText}`;
       const diff = valNum - lgAvg;
       const sign = diff > 0 ? '+' : '';
       const diffStr = isDeg ? `${sign}${Math.round(diff)}°` : `${sign}${diff.toFixed(1)}%`;
-      return `聯盟 ${avgText} (${diffStr})`;
+      return `${lgLbl} ${avgText} (${diffStr})`;
     }
 
     // ==================== 薪資等級評級 (依 AAV 或當季薪資切分純薪資層級) ====================
@@ -648,13 +782,13 @@
     function getSalaryTier(valStr) {
       const m = parseSalaryMillions(valStr);
       if (isNaN(m) || m <= 0) return null;
-      if (m >= 35) return { text: '頂薪巨星 (Top 1%)', cls: 'bg-red-600 text-white' };
-      if (m >= 25) return { text: '頂級高薪', cls: 'bg-rose-600 text-white' };
-      if (m >= 15) return { text: '高薪主力', cls: 'bg-orange-500 text-white' };
-      if (m >= 8)  return { text: '中高薪資', cls: 'bg-emerald-600 text-white' };
-      if (m >= 3)  return { text: '中階薪資', cls: 'bg-teal-600 text-white' };
-      if (m >= 1)  return { text: '低階薪資', cls: 'bg-slate-200 text-slate-700' };
-      return { text: '底薪級', cls: 'bg-slate-100 text-slate-600 border border-slate-300' };
+      if (m >= 35) return { text: t('頂薪巨星 (Top 1%)', 'Mega Deal (Top 1%)'), cls: 'bg-red-600 text-white' };
+      if (m >= 25) return { text: t('頂級高薪', 'Top Tier AAV'), cls: 'bg-rose-600 text-white' };
+      if (m >= 15) return { text: t('高薪主力', 'High AAV'), cls: 'bg-orange-500 text-white' };
+      if (m >= 8)  return { text: t('中高薪資', 'Upper-Mid AAV'), cls: 'bg-emerald-600 text-white' };
+      if (m >= 3)  return { text: t('中階薪資', 'Mid-Tier'), cls: 'bg-teal-600 text-white' };
+      if (m >= 1)  return { text: t('低階薪資', 'Low-Tier'), cls: 'bg-slate-200 text-slate-700' };
+      return { text: t('底薪級', 'Pre-Arb / Min'), cls: 'bg-slate-100 text-slate-600 border border-slate-300' };
     }
 
     // ==================== 相似球員演算法 (重構權重 + 排除球種零值灌水 + 動態缺項懲罰 + 完整型態強制 BsR/Def) ====================
@@ -743,9 +877,9 @@
         ? 'bg-blue-600 text-white shadow-2xs'
         : 'text-slate-600 hover:text-slate-900';
       return `
-        <span class="inline-flex items-center rounded-md bg-white p-0.5 border border-slate-300 text-[11px] font-bold shadow-2xs" title="切換打者相似度計算維度">
-          <button onclick="setSimBatterMode('full')" class="px-2 py-0.5 rounded transition cursor-pointer ${fullCls}" title="包含打擊＋彈道/拉打/好球帶積極度＋跑壘(BsR)與守備(Def)">完整型態</button>
-          <button onclick="setSimBatterMode('batting')" class="px-2 py-0.5 rounded transition cursor-pointer ${batCls}" title="比對擊球物理、彈道/拉打、本壘板紀律、xwOBA 與衝刺速度 (Sprint Speed)，排除盜壘與守備">純打擊</button>
+        <span class="inline-flex items-center rounded-md bg-white p-0.5 border border-slate-300 text-[11px] font-bold shadow-2xs" title="${t('切換打者相似度計算維度', 'Switch batter similarity mode')}">
+          <button onclick="setSimBatterMode('full')" class="px-2 py-0.5 rounded transition cursor-pointer ${fullCls}" title="${t('包含打擊＋彈道/拉打/好球帶積極度＋跑壘(BsR)與守備(Def)', 'Includes hitting + batted-ball profile + BsR & Def')}">${t('完整型態', 'Full Profile')}</button>
+          <button onclick="setSimBatterMode('batting')" class="px-2 py-0.5 rounded transition cursor-pointer ${batCls}" title="${t('比對擊球物理、彈道/拉打、本壘板紀律、xwOBA 與衝刺速度 (Sprint Speed)，排除盜壘與守備', 'Batted-ball physics, discipline, xwOBA & Sprint Speed only')}">${t('純打擊', 'Pure Bat')}</button>
         </span>
       `;
     }
@@ -768,8 +902,8 @@
       const fromOpts = yrsAsc.map(y => `<option value="${y}" ${y === simYearFrom ? 'selected' : ''}>${y}</option>`).join('');
       const toOpts = yrsAsc.map(y => `<option value="${y}" ${y === simYearTo ? 'selected' : ''}>${y}</option>`).join('');
       return `
-        <span class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-md px-1.5 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs" title="設定比對池年份區間（起訖同年即為單一年份比對）">
-          <span class="text-slate-400 font-semibold">範圍</span>
+        <span class="inline-flex items-center gap-1 bg-white border border-slate-300 rounded-md px-1.5 py-0.5 text-[11px] font-bold text-slate-600 shadow-2xs" title="${t('設定比對池年份區間（起訖同年即為單一年份比對）', 'Set comp pool year range')}">
+          <span class="text-slate-400 font-semibold">${t('範圍', 'Range')}</span>
           <select onchange="onSimYearRangeChange('from', this.value)" class="bg-transparent text-slate-800 font-bold focus:outline-none cursor-pointer">
             ${fromOpts}
           </select>
@@ -810,8 +944,8 @@
 
       return `
         <span class="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-md px-2 py-0.5 text-[11px] font-bold shadow-2xs whitespace-nowrap"
-              title="以上 ${sims.length} 位相似球員之實測數據平均值，供評估底層工具基準">
-          <span class="text-indigo-400 font-semibold">群組均值</span>
+              title="${t(`以上 ${sims.length} 位相似球員之實測數據平均值，供評估底層工具基準`, `Average actual output of these ${sims.length} comps`)}">
+          <span class="text-indigo-400 font-semibold">${t('群組均值', 'Comp Avg')}</span>
           <span>${parts.join(' · ')}</span>
         </span>
       `;
@@ -867,6 +1001,31 @@
       return Object.keys(targetVec).filter(k => k.startsWith('s:')).length >= 4;
     }
 
+    function getBaseMinVol(role, subRole, seasonYear) {
+      const seasonScale = String(seasonYear) === '2020' ? 0.37 : 1.0;
+      const base = role === 'pitcher'
+        ? (subRole === 'SP' ? 50 : 25)
+        : 150;
+      return Math.round(base * seasonScale);
+    }
+
+    function getDynamicVolFloor(role, subRole, targetVol, targetYear, candYear) {
+      const targetScale = String(targetYear) === '2020' ? 0.37 : 1.0;
+      const candScale = String(candYear) === '2020' ? 0.37 : 1.0;
+      const effTargetVol = targetScale > 0 ? (targetVol / targetScale) : targetVol;
+      let baseFloor;
+      if (role === 'pitcher') {
+        if (subRole === 'SP') {
+          baseFloor = effTargetVol >= 130 ? 100 : 50;
+        } else {
+          baseFloor = effTargetVol >= 55 ? 40 : 25;
+        }
+      } else {
+        baseFloor = effTargetVol >= 450 ? 350 : 150;
+      }
+      return Math.round(baseFloor * candScale);
+    }
+
     function findSimilarPlayers(targetId, targetYear, role, topN = 5) {
       const targetPlayer = db.players[String(targetId)];
       const targetSeason = targetPlayer?.seasons?.[String(targetYear)];
@@ -879,7 +1038,9 @@
       if (targetSavantCount < 4) return [];
 
       const targetSubRole = role === 'pitcher' ? (targetSeason.pitching?.sub_role || null) : null;
-      const minCandIp = targetSubRole === 'SP' ? 50 : 25;
+      const targetVol = role === 'pitcher'
+        ? Number(targetSeason.pitching?.ip || 0)
+        : Number(targetSeason.batting?.pa || 0);
       const requireFullDefense = (role === 'batter' && simBatterMode === 'full');
 
       const minSavantOverlap = Math.min(7, targetSavantCount);
@@ -899,13 +1060,11 @@
           if (role === 'pitcher' && targetSubRole) {
             const candSub = sObj.pitching?.sub_role;
             const candIp = Number(sObj.pitching?.ip || 0);
-            if (!candSub || candSub !== targetSubRole || candIp < minCandIp) continue;
+            const dynamicIpFloor = getDynamicVolFloor('pitcher', targetSubRole, targetVol, targetYear, yr);
+            if (!candSub || candSub !== targetSubRole || candIp < dynamicIpFloor) continue;
           } else if (role === 'batter') {
             const candPa = Number(sObj.batting?.pa || 0);
-            const targetPa = Number(targetSeason.batting?.pa || 0);
-            const seasonScale = String(yr) === '2020' ? 0.37 : 1.0;
-            const baseFloor = targetPa >= 450 ? 350 : 150;
-            const dynamicPaFloor = Math.round(baseFloor * seasonScale);
+            const dynamicPaFloor = getDynamicVolFloor('batter', null, targetVol, targetYear, yr);
             if (candPa > 0) {
               if (candPa < dynamicPaFloor) continue;
             } else {
@@ -971,24 +1130,24 @@
 
       if (metricMode === 'rate') {
         return isPitcher
-          ? { key: 'FIP', label: 'FIP', btnText: '依 FIP 差值', lowerIsBetter: true, decimals: 2, step: '0.05', unit: 'IP', minVol: subRole === 'SP' ? 50 : 25 }
-          : { key: 'wRC+', label: 'wRC+', btnText: '依 wRC+ 差值', lowerIsBetter: false, decimals: 0, step: '1', unit: 'PA', minVol: 0 };
+          ? { key: 'FIP', label: 'FIP', btnText: t('依 FIP 差值', 'By FIP Diff'), lowerIsBetter: true, decimals: 2, step: '0.05', unit: 'IP', minVol: subRole === 'SP' ? 50 : 25 }
+          : { key: 'wRC+', label: 'wRC+', btnText: t('依 wRC+ 差值', 'By wRC+ Diff'), lowerIsBetter: false, decimals: 0, step: '1', unit: 'PA', minVol: 0 };
       }
 
       if (metricMode === 'fWAR_norm') {
         if (!isPitcher) {
-          return { key: 'fWAR_norm', label: 'fWAR/600PA', btnText: '依 fWAR/600PA', lowerIsBetter: false, decimals: 1, step: '0.1', normBase: 600, unit: 'PA', minVol: 150 };
+          return { key: 'fWAR_norm', label: 'fWAR/600PA', btnText: t('依 fWAR/600PA', 'By fWAR/600PA'), lowerIsBetter: false, decimals: 1, step: '0.1', normBase: 600, unit: 'PA', minVol: 150 };
         }
         if (subRole === 'SP') {
-          return { key: 'fWAR_norm', label: 'fWAR/180IP', btnText: '依 fWAR/180IP', lowerIsBetter: false, decimals: 1, step: '0.1', normBase: 180, unit: 'IP', minVol: 50 };
+          return { key: 'fWAR_norm', label: 'fWAR/180IP', btnText: t('依 fWAR/180IP', 'By fWAR/180IP'), lowerIsBetter: false, decimals: 1, step: '0.1', normBase: 180, unit: 'IP', minVol: 50 };
         }
-        return { key: 'fWAR_norm', label: 'fWAR/65IP', btnText: '依 fWAR/65IP', lowerIsBetter: false, decimals: 1, step: '0.1', normBase: 65, unit: 'IP', minVol: 25 };
+        return { key: 'fWAR_norm', label: 'fWAR/65IP', btnText: t('依 fWAR/65IP', 'By fWAR/65IP'), lowerIsBetter: false, decimals: 1, step: '0.1', normBase: 65, unit: 'IP', minVol: 25 };
       }
 
       return {
         key: 'fWAR',
         label: 'fWAR',
-        btnText: '依總 fWAR',
+        btnText: t('依總 fWAR', 'By Total fWAR'),
         lowerIsBetter: false,
         decimals: 1,
         step: '0.1',
@@ -997,7 +1156,7 @@
       };
     }
 
-    function extractScannerMetricVal(sObj, mData, roleMode, metricMode) {
+    function extractScannerMetricVal(sObj, mData, roleMode, metricMode, seasonYear = null) {
       const meta = getScannerMetricMeta(roleMode, metricMode);
       const fg = mData.fangraphs || {};
       const isPitcher = roleMode.startsWith('pitcher');
@@ -1005,7 +1164,9 @@
 
       if (metricMode === 'fWAR_norm') {
         const rawWar = parseFloat(fg.fWAR);
-        if (isNaN(rawWar) || vol < meta.minVol || vol <= 0) return { val: NaN, vol };
+        const seasonScale = String(seasonYear) === '2020' ? 0.37 : 1.0;
+        const minVolScaled = Math.round(meta.minVol * seasonScale);
+        if (isNaN(rawWar) || vol < minVolScaled || vol <= 0) return { val: NaN, vol };
         return { val: (rawWar / vol) * meta.normBase, vol };
       }
       return { val: parseFloat(fg[meta.key]), vol };
@@ -1023,7 +1184,7 @@
       const isPitcher = roleMode.startsWith('pitcher');
       const baseRole = isPitcher ? 'pitcher' : 'batter';
       const subRole = roleMode === 'pitcher_sp' ? 'SP' : (roleMode === 'pitcher_rp' ? 'RP' : null);
-      const minIp = subRole === 'SP' ? 50 : 25;
+      const baseMinFloor = getBaseMinVol(baseRole, subRole, targetYear);
       const minTargetSavant = isPitcher ? 4 : 7;
       const cfg = SIM_FEATURES[isPitcher ? 'pitcher' : roleMode];
       const savantSet = new Set(cfg.savant.map(([k]) => k));
@@ -1037,10 +1198,10 @@
         if (isPitcher) {
           const pSub = sObj.pitching?.sub_role;
           const pIp = Number(sObj.pitching?.ip || 0);
-          if (!pSub || pSub !== subRole || pIp < minIp) continue;
+          if (!pSub || pSub !== subRole || pIp < baseMinFloor) continue;
         } else {
           const pPa = Number(sObj.batting?.pa || 0);
-          if (pPa > 0 && pPa < 150) continue;
+          if (pPa > 0 && pPa < baseMinFloor) continue;
         }
         const mData = getModeData(sObj, baseRole);
         const sCnt = (mData.savant_pr || []).filter(i => {
@@ -1049,7 +1210,7 @@
         }).length;
         if (sCnt < minTargetSavant) continue;
 
-        const { val } = extractScannerMetricVal(sObj, mData, roleMode, metricMode);
+        const { val } = extractScannerMetricVal(sObj, mData, roleMode, metricMode, targetYear);
         if (!isNaN(val)) {
           sum += val;
           cnt++;
@@ -1085,7 +1246,7 @@
       const op = document.getElementById('scanQualOp');
       if (op) op.textContent = meta.lowerIsBetter ? '≤' : '≥';
       const hint = document.getElementById('scanQualAvgHint');
-      if (hint) hint.textContent = `(${targetYear} 均 ${fmtAvg})`;
+      if (hint) hint.textContent = t(`(${targetYear} 均 ${fmtAvg})`, `(${targetYear} avg ${fmtAvg})`);
     }
 
     function onScanTargetYearChange() {
@@ -1217,11 +1378,11 @@
       document.getElementById('riskMetricBadge').textContent = activeMeta.label;
 
       document.getElementById('sleeperSubDesc').textContent = activeMeta.lowerIsBetter
-        ? '群組均值 < 實際表現（底層工具優於帳面 FIP，預期下修）'
-        : `群組均值 > 實際表現（底層工具優於帳面 ${activeMeta.label}）`;
+        ? t('群組均值 < 實際表現（底層工具優於帳面 FIP，預期下修）', 'Comp Avg < Actual (underlying skills beat FIP)')
+        : t(`群組均值 > 實際表現（底層工具優於帳面 ${activeMeta.label}）`, `Comp Avg > Actual (underlying skills beat ${activeMeta.label})`);
       document.getElementById('riskSubDesc').textContent = activeMeta.lowerIsBetter
-        ? '實際表現 < 群組均值（帳面 FIP 優於底層預期，小心上修）'
-        : `實際表現 > 群組均值（帳面 ${activeMeta.label} 高於底層預期）`;
+        ? t('實際表現 < 群組均值（帳面 FIP 優於底層預期，小心上修）', 'Actual < Comp Avg (FIP outperforming underlying profile)')
+        : t(`實際表現 > 群組均值（帳面 ${activeMeta.label} 高於底層預期）`, `Actual > Comp Avg (${activeMeta.label} outperforming profile)`);
     }
 
     function openPlayerFromScanner(mlbamId, yr, role) {
@@ -1240,7 +1401,6 @@
       const isPitcher = scanRole.startsWith('pitcher');
       const baseRole = isPitcher ? 'pitcher' : 'batter';
       const subRole = scanRole === 'pitcher_sp' ? 'SP' : (scanRole === 'pitcher_rp' ? 'RP' : null);
-      const minIp = subRole === 'SP' ? 50 : 25;
       const cfgKey = isPitcher ? 'pitcher' : scanRole;
       const cfg = SIM_FEATURES[cfgKey];
       const meta = getScannerMetricMeta(scanRole, scanMetric);
@@ -1297,20 +1457,21 @@
           if (!inPool && !isTarget) continue;
           if (!playerHasRoleInYear(p, yr, baseRole)) continue;
 
+          const baseFloorForYr = getBaseMinVol(baseRole, subRole, yr);
           if (isPitcher) {
             const pSub = sObj.pitching?.sub_role;
             const pIp = Number(sObj.pitching?.ip || 0);
-            if (!pSub || pSub !== subRole || pIp < minIp) continue;
+            if (!pSub || pSub !== subRole || pIp < baseFloorForYr) continue;
           } else {
             const pPa = Number(sObj.batting?.pa || 0);
             if (pPa > 0) {
               sawAnyBatterPa = true;
-              if (pPa < 150) continue;
+              if (pPa < baseFloorForYr) continue;
             }
           }
 
           const mData = getModeData(sObj, baseRole);
-          const { val: metricVal, vol } = extractScannerMetricVal(sObj, mData, scanRole, scanMetric);
+          const { val: metricVal, vol } = extractScannerMetricVal(sObj, mData, scanRole, scanMetric, yr);
           const { arr, sCnt } = extractFlat(mData);
 
           const rec = {
@@ -1354,6 +1515,13 @@
         for (let ci = 0; ci < pool.length; ci++) {
           const c = pool[ci];
           if (c.id === t.id) continue;
+
+          const dynamicVolFloor = getDynamicVolFloor(baseRole, subRole, t.vol, t.year, c.year);
+          if (isPitcher) {
+            if (c.vol < dynamicVolFloor) continue;
+          } else if (c.vol > 0 && c.vol < dynamicVolFloor) {
+            continue;
+          }
 
           const cArr = c.arr;
           if (requireFullDefense) {
@@ -1447,8 +1615,8 @@
 
       const activeFilterCount = sleeperPool.length + riskPool.length;
       document.getElementById('scanMetaInfo').textContent = (scanUseMinSim || scanUseQual)
-        ? `掃描 ${targets.length} 位 · 達門檻 ${activeFilterCount} 位 · 比對池 ${pool.length} 人季`
-        : `掃描 ${targets.length} 位合規球員 · 比對池 ${pool.length} 人季`;
+        ? t(`掃描 ${targets.length} 位 · 達門檻 ${activeFilterCount} 位 · 比對池 ${pool.length} 人季`, `Scanned ${targets.length} · Matched ${activeFilterCount} · Pool ${pool.length}`)
+        : t(`掃描 ${targets.length} 位合規球員 · 比對池 ${pool.length} 人季`, `Scanned ${targets.length} · Pool ${pool.length} player-seasons`);
 
       const sleepers = sleeperPool.sort((a, b) => b.score - a.score).slice(0, 10);
       const risks = riskPool.sort((a, b) => a.score - b.score).slice(0, 10);
@@ -1469,7 +1637,7 @@
 
       const renderRows = (list, type) => {
         if (list.length === 0) {
-          return `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">此條件下無符合門檻之球員（可嘗試放寬均似度或品質門檻）</td></tr>`;
+          return `<tr><td colspan="6" class="py-8 text-center text-xs text-slate-400">${t("此條件下無符合門檻之球員（可嘗試放寬均似度或品質門檻）", "No players match the current filters (try relaxing thresholds)")}</td></tr>`;
         }
         const diffCls = type === 'sleeper'
           ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
@@ -1600,7 +1768,7 @@
       const pills = sims.length > 0
         ? sims.map(s => `
           <div class="inline-flex items-center bg-white border border-slate-200 hover:border-blue-400 rounded-full pl-1 pr-1.5 py-0.5 shadow-2xs transition">
-            <button onclick="selectPlayer('${s.mlbam_id}', '${s.year}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-blue-700 pr-1.5 cursor-pointer" title="查看 ${s.year} ${s.name}">
+            <button onclick="selectPlayer('${s.mlbam_id}', '${s.year}')" class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-blue-700 pr-1.5 cursor-pointer" title="${t(`查看 ${s.year} ${s.name}`, `View ${s.year} ${s.name}`)}">
               <img src="https://img.mlbstatic.com/mlb-photos/image/upload/d_people:generic:headshot:67:current.png/w_64,q_auto:best/v1/people/${s.mlbam_id}/headshot/67/current"
                    alt="${s.name}" class="w-6 h-6 rounded-full object-cover bg-slate-100 border border-slate-200" />
               <span><span class="text-slate-400 font-semibold">${s.year}</span> ${s.name}</span>
@@ -1608,12 +1776,12 @@
             </button>
             <button onclick="quickCompareWith('${currentPlayer.mlbam_id}', '${currentYear}', '${s.mlbam_id}', '${s.year}', '${activeRoleMode}')"
                     class="text-[11px] px-1.5 py-0.5 rounded-full bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-500 transition cursor-pointer"
-                    title="一鍵與 ${s.name} (${s.year}) 進行對決比對">
+                    title="${t(`一鍵與 ${s.name} (${s.year}) 進行對決比對`, `Compare with ${s.name} (${s.year})`)}">
               ⚔️
             </button>
           </div>
         `).join('')
-        : `<span class="text-xs text-slate-400">此年份區間內無符合門檻之相似球員</span>`;
+        : `<span class="text-xs text-slate-400">${t("此年份區間內無符合門檻之相似球員", "No qualifying comps in this year range")}</span>`;
 
       bar.innerHTML = `
         <div class="w-full flex flex-wrap items-center gap-2">
@@ -1662,12 +1830,12 @@
             </button>
           `;
         }).join('')
-        : `<span class="text-xs text-slate-400">此年份區間內無符合門檻之相似對手</span>`;
+        : `<span class="text-xs text-slate-400">${t("此年份區間內無符合門檻之相似對手", "No qualifying comps in this year range")}</span>`;
 
       bar.innerHTML = `
         <div class="w-full flex flex-wrap items-center gap-2">
           <span class="text-xs font-extrabold text-slate-600 whitespace-nowrap">
-            ⚡ 與 ${p1.name} (${cmpState[1].year}${subSuffix}) 最相似的推薦對手：
+            ${t(`⚡ 與 ${p1.name} (${cmpState[1].year}${subSuffix}) 最相似的推薦對手：`, `⚡ Top Comps for ${p1.name} (${cmpState[1].year}${subSuffix}):`)}
           </span>
           ${compareRole === 'batter' ? buildSimBatterModeHtml() : ''}
           ${buildSimYearRangeHtml()}
@@ -1762,7 +1930,7 @@
       const ri = p?.roster_info;
       if (!ri) return;
 
-      document.getElementById('contractModalTitle').textContent = `${p.name} · 合約明細`;
+      document.getElementById('contractModalTitle').textContent = `${p.name} · ${t("合約明細", "Contract Details")}`;
       document.getElementById('contractModalSub').textContent = [ri.contract, ri.status].filter(Boolean).join(' · ');
 
       const curYrEntry = (ri.yearly || []).find(y => String(y.year) === String(currentYear));
@@ -1771,8 +1939,8 @@
         : ((ri.yearly || []).find(y => y.salary && y.salary !== '-')?.salary || null);
 
       const primarySalCard = ri.aav
-        ? { label: 'AAV (豪華稅)', val: ri.aav, tier: getSalaryTier(ri.aav) }
-        : (fallbackSal ? { label: `${currentYear} 薪資`, val: fallbackSal, tier: getSalaryTier(fallbackSal) } : null);
+        ? { label: t('AAV (豪華稅)', 'AAV (CBT)'), val: ri.aav, tier: getSalaryTier(ri.aav) }
+        : (fallbackSal ? { label: t(`${currentYear} 薪資`, `${currentYear} Salary`), val: fallbackSal, tier: getSalaryTier(fallbackSal) } : null);
 
       const summaryCards = [
         primarySalCard,
@@ -1795,7 +1963,7 @@
 
       const notesHtml = (ri.notes && ri.notes.length > 0) ? `
         <div class="bg-amber-50/80 border border-amber-200 rounded-lg p-3 space-y-1">
-          <div class="text-xs font-extrabold text-amber-900 uppercase tracking-wider">條款與特殊備註</div>
+          <div class="text-xs font-extrabold text-amber-900 uppercase tracking-wider">${t("條款與特殊備註", "Clauses & Notes")}</div>
           ${ri.notes.map(n => `<p class="text-xs text-amber-950 leading-relaxed">• ${n}</p>`).join('')}
         </div>
       ` : '';
@@ -1828,7 +1996,7 @@
           return `
             <tr class="border-b border-slate-100 last:border-0 ${rowCls}">
               <td class="py-2 px-2.5 sm:px-3 text-left font-mono whitespace-nowrap ${isCur ? 'text-blue-700 font-black' : 'text-slate-700'}">
-                ${y.year}${isCur ? ' <span class="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded whitespace-nowrap">本季</span>' : ''}
+                ${y.year}${isCur ? ` <span class="text-[10px] bg-blue-600 text-white px-1.5 py-0.5 rounded whitespace-nowrap">${t("本季", "Current")}</span>` : ""}
               </td>
               <td class="py-2 px-2.5 sm:px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap">${y.salary}</td>
               <td class="py-2 px-2.5 sm:px-3 text-right font-mono text-slate-500 whitespace-nowrap">${y.aav || '-'}</td>
@@ -1839,15 +2007,15 @@
 
         yearlyHtml = `
           <div>
-            <div class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">逐年薪資與選擇權明細</div>
+            <div class="text-xs font-extrabold text-slate-500 uppercase tracking-wider mb-2">${t("逐年薪資與選擇權明細", "Yearly Salary & Options")}</div>
             <div class="border border-slate-200 rounded-lg overflow-x-auto">
               <table class="w-full text-xs border-collapse">
                 <thead class="bg-slate-100 text-slate-600 uppercase border-b border-slate-200">
                   <tr>
-                    <th class="py-2 px-2.5 sm:px-3 text-left whitespace-nowrap">球季</th>
-                    <th class="py-2 px-2.5 sm:px-3 text-right whitespace-nowrap">薪資</th>
-                    <th class="py-2 px-2.5 sm:px-3 text-right whitespace-nowrap">AAV (豪華稅)</th>
-                    <th class="py-2 px-2.5 sm:px-3 text-left whitespace-nowrap">條款 / 選擇權</th>
+                    <th class="py-2 px-2.5 sm:px-3 text-left whitespace-nowrap">${t("球季", "Season")}</th>
+                    <th class="py-2 px-2.5 sm:px-3 text-right whitespace-nowrap">${t("薪資", "Salary")}</th>
+                    <th class="py-2 px-2.5 sm:px-3 text-right whitespace-nowrap">${t("AAV (豪華稅)", "AAV (CBT)")}</th>
+                    <th class="py-2 px-2.5 sm:px-3 text-left whitespace-nowrap">${t("條款 / 選擇權", "Options / Notes")}</th>
                   </tr>
                 </thead>
                 <tbody>${rows}</tbody>
@@ -1856,7 +2024,7 @@
           </div>
         `;
       } else {
-        yearlyHtml = `<div class="text-xs text-slate-400 text-center py-3">FanGraphs 頁面未提供逐年拆分明細，僅顯示上述合約總覽。</div>`;
+        yearlyHtml = `<div class="text-xs text-slate-400 text-center py-3">${t("FanGraphs 頁面未提供逐年拆分明細，僅顯示上述合約總覽。", "Yearly breakdown unavailable on FanGraphs; showing summary only.")}</div>`;
       }
 
       document.getElementById('contractModalBody').innerHTML = `${summaryHtml}${notesHtml}${yearlyHtml}`;
@@ -1966,8 +2134,8 @@
       document.getElementById('pitchUsageTitle').textContent = `${currentYear} Pitch Usage (vs. LHH / RHH)`;
 
       if (!arsenal || !arsenal.pitches || arsenal.pitches.length === 0) {
-        overviewEl.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">${currentYear} 球季暫無球種資料</div>`;
-        splitsEl.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">${currentYear} 球季暫無左右打球種資料</div>`;
+        overviewEl.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">${t(`${currentYear} 球季暫無球種資料`, `No pitch arsenal data for ${currentYear}`)}</div>`;
+        splitsEl.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">${t(`${currentYear} 球季暫無左右打球種資料`, `No LHH/RHH pitch split data for ${currentYear}`)}</div>`;
         return;
       }
 
@@ -2082,7 +2250,7 @@
         styleAvgCache = {};
 
         if (db.years && db.years.length > 0) {
-          const yearOpts = db.years.map(y => `<option value="${y}">${y} 球季</option>`).join('');
+          const yearOpts = db.years.map(y => `<option value="${y}">${currentLang === 'en' ? `${y} Season` : `${y} 球季`}</option>`).join('');
           const yrsAsc = [...db.years].map(Number).sort((a, b) => a - b);
           const plainYearOpts = yrsAsc.map(y => `<option value="${y}">${y}</option>`).join('');
 
@@ -2114,6 +2282,7 @@
         banner.classList.remove('hidden');
       }
 
+      applyStaticI18n();
       const defaultId = db.players["660271"] ? "660271" : Object.keys(db.players)[0];
       selectPlayer(defaultId);
       initCompareDefaults();
@@ -2190,11 +2359,11 @@
       if (compareRole === 'batter') {
         bBat.className = "px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md bg-emerald-600 text-white transition whitespace-nowrap";
         bPit.className = "px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap";
-        badge.textContent = "打者對決 (Batters)";
+        badge.textContent = t("打者對決 (Batters)", "Batters");
       } else {
         bPit.className = "px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md bg-emerald-600 text-white transition whitespace-nowrap";
         bBat.className = "px-2.5 sm:px-3 py-1 text-xs font-bold rounded-md text-slate-300 hover:text-white transition whitespace-nowrap";
-        badge.textContent = "投手對決 (Pitchers)";
+        badge.textContent = t("投手對決 (Pitchers)", "Pitchers");
       }
     }
 
@@ -2260,24 +2429,26 @@
           .slice(0, 12);
 
         if (matches.length === 0) {
-          resEl.innerHTML = `<div class="px-4 py-2.5 text-xs text-slate-400">找不到符合該身分 (${compareRole === 'batter' ? '打者' : '投手'}) 的球員</div>`;
+          resEl.innerHTML = `<div class="px-4 py-2.5 text-xs text-slate-400">${t(`找不到符合該身分 (${compareRole === "batter" ? "打者" : "投手"}) 的球員`, `No matching ${compareRole === "batter" ? "batters" : "pitchers"}`)}</div>`;
         } else {
           resEl.innerHTML = matches.map(p => {
             const info = getPlayerSearchInfo(p);
             const teamTag = info.team
               ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">${info.team}</span>`
               : '';
+            const posAttr = info.needsPosHydrate ? `data-search-pos-id="${p.mlbam_id}"` : '';
             return `
               <button onclick="selectComparePlayer(${slot}, '${p.mlbam_id}')" class="w-full text-left px-3.5 py-2 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-0">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="font-bold text-sm text-slate-800 truncate">${p.name}</span>
-                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${info.roleCls}">${info.roleLabel}</span>
+                  <span ${posAttr} class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${info.roleCls}">${info.roleLabel}</span>
                   ${teamTag}
                 </div>
                 <span class="text-[11px] font-mono text-slate-400 whitespace-nowrap shrink-0">${info.yrText || `ID: ${p.mlbam_id}`}</span>
               </button>
             `;
           }).join('');
+          hydrateSearchPositions(matches);
         }
         resEl.classList.remove('hidden');
       });
@@ -2439,8 +2610,8 @@
       `;
     }
 
-    function buildNeutralStyleCellHtml(metric, valStr, pr, lgAvg, side) {
-      const tag = getStyleTag(metric, pr, valStr);
+    function buildNeutralStyleCellHtml(metric, valStr, pr, lgAvg, side, simPr = null) {
+      const tag = getStyleTag(metric, pr, valStr, simPr);
       if ((!valStr || valStr === '-') && (pr === null || pr === undefined)) {
         return `<div class="${side === 'left' ? 'text-left' : 'text-right'} text-xs text-slate-300 font-mono">-</div>`;
       }
@@ -2579,9 +2750,9 @@
         const pr2 = m2.sim_pr?.[k] ?? null;
         return `
           <div class="grid grid-cols-12 items-center py-2.5 gap-y-1.5 gap-x-2 hover:bg-slate-50/80 transition">
-            <div class="col-span-6 md:col-span-5">${buildNeutralStyleCellHtml(k, v1, pr1, lgAvg1[k], 'left')}</div>
+            <div class="col-span-6 md:col-span-5">${buildNeutralStyleCellHtml(k, v1, pr1, lgAvg1[k], 'left', m1.sim_pr)}</div>
             <div class="col-span-12 md:col-span-2 order-first md:order-none text-center font-bold text-[11px] sm:text-xs text-slate-600 bg-slate-100 py-0.5 md:py-1 px-1.5 rounded border border-slate-200/80 truncate" title="${k}">${k}</div>
-            <div class="col-span-6 md:col-span-5">${buildNeutralStyleCellHtml(k, v2, pr2, lgAvg2[k], 'right')}</div>
+            <div class="col-span-6 md:col-span-5">${buildNeutralStyleCellHtml(k, v2, pr2, lgAvg2[k], 'right', m2.sim_pr)}</div>
           </div>
         `;
       }).join('');
@@ -2607,6 +2778,39 @@
     const searchInput = document.getElementById('searchInput');
     const searchResults = document.getElementById('searchResults');
 
+    const searchPosCache = {};
+    let searchPosDebounceTimer = null;
+
+    function hydrateSearchPositions(matches) {
+      const missingIds = [];
+      for (const p of matches) {
+        const info = getPlayerSearchInfo(p);
+        if (info.needsPosHydrate) {
+          missingIds.push(String(p.mlbam_id));
+        }
+      }
+      if (missingIds.length === 0) return;
+
+      clearTimeout(searchPosDebounceTimer);
+      searchPosDebounceTimer = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://statsapi.mlb.com/api/v1/people?personIds=${missingIds.join(',')}`);
+          if (!res.ok) return;
+          const data = await res.json();
+          for (const person of (data.people || [])) {
+            const pid = String(person.id);
+            const abbr = person.primaryPosition?.abbreviation;
+            if (abbr && abbr !== 'P') {
+              searchPosCache[pid] = abbr;
+              document.querySelectorAll(`[data-search-pos-id="${pid}"]`).forEach(el => {
+                el.textContent = abbr;
+              });
+            }
+          }
+        } catch (_) {}
+      }, 150);
+    }
+
     function getPlayerSearchInfo(p) {
       const yrs = Object.keys(p.seasons || {}).map(Number).sort((a, b) => a - b);
       const latestYr = yrs.length > 0 ? yrs[yrs.length - 1] : 0;
@@ -2615,17 +2819,27 @@
         : (yrs.length === 1 ? `${yrs[0]}` : `${yrs[0]}–${latestYr}`);
 
       const sObj = latestYr ? p.seasons[String(latestYr)] : null;
-      let roleLabel = '打者';
+      const pid = String(p.mlbam_id);
+      let roleLabel = t('打者', 'Batter');
       let roleCls = 'bg-blue-50 text-blue-700 border-blue-200';
+      let needsPosHydrate = false;
+
       if (sObj?.has_bat && sObj?.has_pit) {
-        roleLabel = '二刀流';
+        roleLabel = t('二刀流', 'TWP');
         roleCls = 'bg-purple-50 text-purple-700 border-purple-200';
       } else if (sObj?.has_pit || p.role === 'pitcher') {
-        roleLabel = sObj?.pitching?.sub_role || '投手';
+        roleLabel = sObj?.pitching?.sub_role || t('投手', 'Pitcher');
         roleCls = 'bg-amber-50 text-amber-800 border-amber-200';
+      } else {
+        const cachedPos = p.pos || searchPosCache[pid];
+        if (cachedPos) {
+          roleLabel = cachedPos;
+        } else {
+          needsPosHydrate = true;
+        }
       }
       const team = (sObj?.team || p.team || '');
-      return { latestYr, yrText, roleLabel, roleCls, team };
+      return { latestYr, yrText, roleLabel, roleCls, team, needsPosHydrate };
     }
 
     searchInput.addEventListener('input', (e) => {
@@ -2640,24 +2854,26 @@
         .slice(0, 12);
 
       if (matches.length === 0) {
-        searchResults.innerHTML = `<div class="px-4 py-3 text-sm text-slate-400">找不到符合的球員</div>`;
+        searchResults.innerHTML = `<div class="px-4 py-3 text-sm text-slate-400">${t("找不到符合的球員", "No matching players")}</div>`;
       } else {
         searchResults.innerHTML = matches.map(p => {
           const info = getPlayerSearchInfo(p);
           const teamTag = info.team
             ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200">${info.team}</span>`
             : '';
+          const posAttr = info.needsPosHydrate ? `data-search-pos-id="${p.mlbam_id}"` : '';
           return `
             <button onclick="selectPlayer('${p.mlbam_id}')" class="w-full text-left px-4 py-2.5 hover:bg-blue-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-0">
               <div class="flex items-center gap-1.5 min-w-0">
                 <span class="font-semibold text-slate-800 truncate">${p.name}</span>
-                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${info.roleCls}">${info.roleLabel}</span>
+                <span ${posAttr} class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${info.roleCls}">${info.roleLabel}</span>
                 ${teamTag}
               </div>
               <span class="text-xs font-mono text-slate-400 whitespace-nowrap shrink-0">${info.yrText || `ID: ${p.mlbam_id}`}</span>
             </button>
           `;
         }).join('');
+        hydrateSearchPositions(matches);
       }
       searchResults.classList.remove('hidden');
     });
@@ -2670,43 +2886,43 @@
 
     function getFwarTier(fwar, pr, role, subType) {
       if (fwar === undefined || fwar === null || fwar === 'N/A') {
-        return { text: '暫無評級', cls: 'bg-slate-200 text-slate-600' };
+        return { text: t('暫無評級', 'N/A'), cls: 'bg-slate-200 text-slate-600' };
       }
       const val = parseFloat(fwar);
       const prStr = pr ? `PR ${pr} · ` : '';
 
       if (role === 'pitcher') {
         if (subType === 'RP') {
-          if (val >= 2.5) return { text: `${prStr}年度最佳後援級`, cls: 'bg-red-600 text-white' };
-          if (val >= 1.5) return { text: `${prStr}頂尖終結者/佈局`, cls: 'bg-orange-500 text-white' };
-          if (val >= 0.8) return { text: `${prStr}勝利組主力牛棚`, cls: 'bg-emerald-600 text-white' };
-          if (val >= 0.2) return { text: `${prStr}一般牛棚輪替`, cls: 'bg-slate-200 text-slate-700' };
-          return { text: `${prStr}替換水準以下`, cls: 'bg-blue-100 text-blue-800' };
+          if (val >= 2.5) return { text: `${prStr}${t('年度最佳後援級', 'Reliever of the Year')}`, cls: 'bg-red-600 text-white' };
+          if (val >= 1.5) return { text: `${prStr}${t('頂尖終結者/佈局', 'Elite Closer / Setup')}`, cls: 'bg-orange-500 text-white' };
+          if (val >= 0.8) return { text: `${prStr}${t('勝利組主力牛棚', 'High-Leverage RP')}`, cls: 'bg-emerald-600 text-white' };
+          if (val >= 0.2) return { text: `${prStr}${t('一般牛棚輪替', 'Middle Relief')}`, cls: 'bg-slate-200 text-slate-700' };
+          return { text: `${prStr}${t('替換水準以下', 'Below Replacement')}`, cls: 'bg-blue-100 text-blue-800' };
         } else {
-          if (val >= 6.0) return { text: `${prStr}賽揚獎等級`, cls: 'bg-red-600 text-white' };
-          if (val >= 4.5) return { text: `${prStr}球隊王牌 (Ace)`, cls: 'bg-rose-600 text-white' };
-          if (val >= 3.0) return { text: `${prStr}前段輪值`, cls: 'bg-orange-500 text-white' };
-          if (val >= 1.8) return { text: `${prStr}稱職先發輪值`, cls: 'bg-emerald-600 text-white' };
-          if (val >= 0.5) return { text: `${prStr}後段輪值/長中繼`, cls: 'bg-slate-200 text-slate-700' };
-          return { text: `${prStr}替換水準以下`, cls: 'bg-blue-100 text-blue-800' };
+          if (val >= 6.0) return { text: `${prStr}${t('賽揚獎等級', 'Cy Young Caliber')}`, cls: 'bg-red-600 text-white' };
+          if (val >= 4.5) return { text: `${prStr}${t('球隊王牌 (Ace)', 'Ace')}`, cls: 'bg-rose-600 text-white' };
+          if (val >= 3.0) return { text: `${prStr}${t('前段輪值', 'Frontline SP')}`, cls: 'bg-orange-500 text-white' };
+          if (val >= 1.8) return { text: `${prStr}${t('稱職先發輪值', 'Solid Starter')}`, cls: 'bg-emerald-600 text-white' };
+          if (val >= 0.5) return { text: `${prStr}${t('後段輪值/長中繼', 'Back-End / Swing')}`, cls: 'bg-slate-200 text-slate-700' };
+          return { text: `${prStr}${t('替換水準以下', 'Below Replacement')}`, cls: 'bg-blue-100 text-blue-800' };
         }
       }
 
-      if (val >= 7.5 && (!pr || pr >= 98)) return { text: `${prStr}MVP 級巨星`, cls: 'bg-red-600 text-white' };
-      if (val >= 5.5 && (!pr || pr >= 95)) return { text: `${prStr}MVP 競爭者`, cls: 'bg-rose-600 text-white' };
-      if (val >= 4.0 && (!pr || pr >= 88)) return { text: `${prStr}全明星主力`, cls: 'bg-orange-500 text-white' };
-      if (val >= 2.0) return { text: `${prStr}稱職先發`, cls: 'bg-emerald-600 text-white' };
-      if (val >= 0.5) return { text: `${prStr}輪替/替補`, cls: 'bg-slate-200 text-slate-700' };
-      return { text: `${prStr}替換水準以下`, cls: 'bg-blue-100 text-blue-800' };
+      if (val >= 7.5 && (!pr || pr >= 98)) return { text: `${prStr}${t('MVP 級巨星', 'MVP Superstar')}`, cls: 'bg-red-600 text-white' };
+      if (val >= 5.5 && (!pr || pr >= 95)) return { text: `${prStr}${t('MVP 競爭者', 'MVP Contender')}`, cls: 'bg-rose-600 text-white' };
+      if (val >= 4.0 && (!pr || pr >= 88)) return { text: `${prStr}${t('全明星主力', 'All-Star')}`, cls: 'bg-orange-500 text-white' };
+      if (val >= 2.0) return { text: `${prStr}${t('稱職先發', 'Solid Regular')}`, cls: 'bg-emerald-600 text-white' };
+      if (val >= 0.5) return { text: `${prStr}${t('輪替/替補', 'Role / Bench')}`, cls: 'bg-slate-200 text-slate-700' };
+      return { text: `${prStr}${t('替換水準以下', 'Below Replacement')}`, cls: 'bg-blue-100 text-blue-800' };
     }
 
     function getPrBadgeStyle(pr) {
       if (pr === undefined || pr === null) return null;
-      if (pr >= 90) return { label: `PR ${pr} · 頂尖`, cls: 'bg-red-100 text-red-700 border-red-200' };
-      if (pr >= 75) return { label: `PR ${pr} · 優秀`, cls: 'bg-orange-100 text-orange-700 border-orange-200' };
-      if (pr >= 50) return { label: `PR ${pr} · 中上`, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
-      if (pr >= 25) return { label: `PR ${pr} · 偏低`, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
-      return { label: `PR ${pr} · 後段`, cls: 'bg-blue-100 text-blue-700 border-blue-200' };
+      if (pr >= 90) return { label: `PR ${pr} · ${t('頂尖', 'Elite')}`, cls: 'bg-red-100 text-red-700 border-red-200' };
+      if (pr >= 75) return { label: `PR ${pr} · ${t('優秀', 'Great')}`, cls: 'bg-orange-100 text-orange-700 border-orange-200' };
+      if (pr >= 50) return { label: `PR ${pr} · ${t('中上', 'Above Avg')}`, cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      if (pr >= 25) return { label: `PR ${pr} · ${t('偏低', 'Below Avg')}`, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { label: `PR ${pr} · ${t('後段', 'Poor')}`, cls: 'bg-blue-100 text-blue-700 border-blue-200' };
     }
 
     function updateFwarBadgeUI() {
@@ -2821,7 +3037,7 @@
       if (p.scouting) {
         renderScoutingCard(p.scouting);
       } else {
-        container.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">正在查詢 FanGraphs 球探報告與合約資訊...</div>`;
+        container.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">${t("正在查詢 FanGraphs 球探報告與合約資訊...", "Loading FanGraphs scouting & contract info...")}</div>`;
       }
 
       const reqId = p.mlbam_id;
@@ -2862,43 +3078,392 @@
       }
     }
 
-    function renderStyleProfile(simRaw, simPr, role) {
+    function getStartIpGsTag(ipPerGs) {
+      if (ipPerGs === null || ipPerGs === undefined || isNaN(Number(ipPerGs))) return null;
+      const n = Number(ipPerGs);
+      if (n < 4.50) return { text: t('短局數先發', 'Short Starter'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+      if (n < 5.25) return { text: t('五局型先發', '5-Inn Starter'), cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+      if (n < 6.00) return { text: t('標準輪值', 'Standard SP'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      if (n < 6.50) return { text: t('吃局數主力', 'Innings Eater'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+      return { text: t('耐投工作馬', 'Workhorse'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+    }
+
+    function buildStartUsageCardHtml(su, isLoading, simPr = null) {
+      if (isLoading) {
+        return `
+          <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1">
+            <div class="text-xs text-slate-500 font-bold">IP/GS</div>
+            <div class="text-base font-bold text-slate-400 leading-tight py-1">...</div>
+            <span class="text-[10px] text-slate-400">${t('計算中', 'Loading')}</span>
+          </div>
+        `;
+      }
+      if (!su || !su.gs || su.ip_per_gs === null || su.ip_per_gs === undefined) return '';
+
+      const tag = getStartIpGsTag(su.ip_per_gs);
+      const tooltipLines = [
+        t(`場均先發局數：${Number(su.ip_per_gs).toFixed(2)} IP（僅計算先發場次）`, `IP/GS: ${Number(su.ip_per_gs).toFixed(2)} (starts only)`),
+        (su.pitches_per_gs !== null && su.pitches_per_gs !== undefined) ? t(`場均用球：${Number(su.pitches_per_gs).toFixed(1)} 球`, `P/GS: ${Number(su.pitches_per_gs).toFixed(1)}`) : null,
+        (su.bf_per_gs !== null && su.bf_per_gs !== undefined) ? t(`場均打者 (BF/GS)：${Number(su.bf_per_gs).toFixed(1)}`, `BF/GS: ${Number(su.bf_per_gs).toFixed(1)}`) : null,
+        (su.pitches_per_bf !== null && su.pitches_per_bf !== undefined) ? t(`每打席用球 (P/BF)：${Number(su.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`, `P/BF: ${Number(su.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`) : null,
+        (su.six_plus_pct !== null && su.six_plus_pct !== undefined) ? t(`投滿 6 局：${su.six_plus_g}/${su.gs} 場 (${Number(su.six_plus_pct).toFixed(1)}%)`, `6+ IP: ${su.six_plus_g}/${su.gs} (${Number(su.six_plus_pct).toFixed(1)}%)`) : null,
+      ].filter(Boolean).join('&#10;');
+
+      const spDetailRows = [
+        (su.bf_per_gs !== null && su.bf_per_gs !== undefined)
+          ? { lbl: t('場均打者', 'BF/GS'), val: Number(su.bf_per_gs).toFixed(1) }
+          : null,
+        (su.pitches_per_bf !== null && su.pitches_per_bf !== undefined)
+          ? {
+              lbl: t('每打席用球', 'P/BF'),
+              val: `${Number(su.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`
+            }
+          : null,
+        (su.six_plus_pct !== null && su.six_plus_pct !== undefined)
+          ? { lbl: t('投滿 6 局', '6+ IP'), val: `${Number(su.six_plus_pct).toFixed(1)}% (${su.six_plus_g}/${su.gs})` }
+          : null,
+      ].filter(Boolean);
+      const spDetailHtml = spDetailRows.length > 0 ? `
+        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
+          ${spDetailRows.map(r => `
+            <div class="flex items-center justify-between gap-1 text-slate-600">
+              <span class="font-bold whitespace-nowrap">${r.lbl}</span>
+              <span class="font-mono text-slate-500 whitespace-nowrap">${r.val}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      const spSubText = (su.pitches_per_gs !== null && su.pitches_per_gs !== undefined)
+        ? t(`場均 ${Number(su.pitches_per_gs).toFixed(1)} 球`, `${Number(su.pitches_per_gs).toFixed(1)} P/GS`)
+        : ((su.six_plus_pct !== null && su.six_plus_pct !== undefined)
+          ? `6+ IP ${Number(su.six_plus_pct).toFixed(1)}%`
+          : '');
+
+      return `
+        <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1 cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none" title="${tooltipLines}" onclick="this.querySelector('[data-style-detail]')?.classList.toggle('hidden')">
+          <div class="text-xs text-slate-500 font-bold whitespace-nowrap flex items-center gap-1">
+            <span>IP/GS</span>
+            <span class="text-[9px] text-slate-400 font-normal">▾</span>
+          </div>
+          <div class="text-lg font-black text-slate-800 leading-tight">${Number(su.ip_per_gs).toFixed(2)}</div>
+          ${tag
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${tag.cls}">${tag.text} · ${t(`${su.gs}場先發`, `${su.gs} GS`)}</span>`
+            : `<span class="text-[10px] text-slate-400">${t(`${su.gs} 場先發`, `${su.gs} GS`)}</span>`
+          }
+          ${spSubText ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap">${spSubText}</div>` : ''}
+          ${spDetailHtml}
+        </div>
+      `;
+    }
+
+    function getReliefUsageTag(pct) {
+      if (pct === null || pct === undefined || isNaN(Number(pct))) return null;
+      const n = Number(pct);
+      if (n < 10) return { text: t('純一局 / 拆彈', '1-Inn / Specialist'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+      if (n < 18) return { text: t('標準一局', 'Standard 1-Inn'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      if (n < 35) return { text: t('跨局消防員', 'Fireman'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+      if (n < 50) return { text: t('高頻跨局', 'High Multi-Inn'), cls: 'bg-purple-50 text-purple-700 border-purple-200' };
+      return { text: t('長中繼型', 'Long Relief'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+    }
+
+    function buildReliefUsageCardHtml(ru, isLoading, simPr = null) {
+      if (isLoading) {
+        return `
+          <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1">
+            <div class="text-xs text-slate-500 font-bold">${t('跨局比例', 'Up-and-Down %')}</div>
+            <div class="text-base font-bold text-slate-400 leading-tight py-1">...</div>
+            <span class="text-[10px] text-slate-400">${t('計算中', 'Loading')}</span>
+          </div>
+        `;
+      }
+      if (!ru || !ru.relief_g) return '';
+
+      const hasExact = ru.up_and_down_pct !== null && ru.up_and_down_pct !== undefined;
+      const mainPct = hasExact ? ru.up_and_down_pct : ru.over_1ip_pct;
+      const mainCnt = hasExact ? ru.up_and_down_g : ru.over_1ip_g;
+      if (mainPct === null || mainPct === undefined) return '';
+
+      const tag = getReliefUsageTag(mainPct);
+      const titleText = hasExact ? t('跨局比例', 'Up-and-Down %') : '≥ 1.1 IP';
+      const subParts = [];
+      if (hasExact && ru.over_1ip_pct !== null && ru.over_1ip_pct !== undefined) {
+        subParts.push(`≥ 1.1 IP ${Number(ru.over_1ip_pct).toFixed(1)}%`);
+      } else if (ru.avg_ip !== null && ru.avg_ip !== undefined) {
+        subParts.push(`${t('場均', 'Avg')} ${Number(ru.avg_ip).toFixed(2)} IP`);
+      }
+      const tooltipLines = [
+        t(`後援出賽：${ru.relief_g} 場（已排除先發）`, `Relief App: ${ru.relief_g} G (relief only)`),
+        hasExact ? t(`跨局登場 (Up-and-Down)：${ru.up_and_down_g} 場 (${Number(ru.up_and_down_pct).toFixed(1)}%)`, `Up-and-Down: ${ru.up_and_down_g} G (${Number(ru.up_and_down_pct).toFixed(1)}%)`) : null,
+        (ru.over_1ip_pct !== null && ru.over_1ip_pct !== undefined) ? t(`單場 ≥ 1.1 IP (4+ Outs)：${ru.over_1ip_g} 場 (${Number(ru.over_1ip_pct).toFixed(1)}%)`, `≥ 1.1 IP (4+ Outs): ${ru.over_1ip_g} G (${Number(ru.over_1ip_pct).toFixed(1)}%)`) : null,
+        (ru.avg_ip !== null && ru.avg_ip !== undefined) ? t(`後援場均局數：${Number(ru.avg_ip).toFixed(2)} IP`, `Relief IP/G: ${Number(ru.avg_ip).toFixed(2)} IP`) : null,
+      ].filter(Boolean).join('&#10;');
+
+      const gUnit = t('場', 'G');
+      const rpDetailRows = [
+        (ru.avg_ip !== null && ru.avg_ip !== undefined)
+          ? { lbl: t('後援均局', 'IP/G'), val: `${Number(ru.avg_ip).toFixed(2)} IP` }
+          : null,
+        (ru.avg_pitches !== null && ru.avg_pitches !== undefined)
+          ? { lbl: t('場均用球', 'P/G'), val: Number(ru.avg_pitches).toFixed(1) }
+          : null,
+        (ru.pitches_per_bf !== null && ru.pitches_per_bf !== undefined)
+          ? {
+              lbl: t('每打席用球', 'P/BF'),
+              val: `${Number(ru.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`
+            }
+          : null,
+      ].filter(Boolean);
+      const rpDetailHtml = rpDetailRows.length > 0 ? `
+        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
+          ${rpDetailRows.map(r => `
+            <div class="flex items-center justify-between gap-1 text-slate-600">
+              <span class="font-bold whitespace-nowrap">${r.lbl}</span>
+              <span class="font-mono text-slate-500 whitespace-nowrap">${r.val}</span>
+            </div>
+          `).join('')}
+        </div>
+      ` : '';
+
+      return `
+        <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1 cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none" title="${tooltipLines}" onclick="this.querySelector('[data-style-detail]')?.classList.toggle('hidden')">
+          <div class="text-xs text-slate-500 font-bold whitespace-nowrap flex items-center gap-1">
+            <span>${titleText}</span>
+            <span class="text-[9px] text-slate-400 font-normal">▾</span>
+          </div>
+          <div class="text-lg font-black text-slate-800 leading-tight">${Number(mainPct).toFixed(1)}%</div>
+          ${tag
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${tag.cls}">${tag.text} · ${mainCnt}/${ru.relief_g}${gUnit}</span>`
+            : `<span class="text-[10px] text-slate-400">${mainCnt}/${ru.relief_g} ${gUnit}</span>`
+          }
+          ${subParts.length
+            ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap">${subParts.join(' · ')}</div>`
+            : ''
+          }
+          ${rpDetailHtml}
+        </div>
+      `;
+    }
+
+    function getReliefLeverageTag(pct) {
+      if (pct === null || pct === undefined || isNaN(Number(pct))) return null;
+      const n = Number(pct);
+      if (n >= 75) return { text: t('核心勝利組', 'High-Leverage'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+      if (n >= 60) return { text: t('勝利組', 'Setup / Lead'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+      if (n >= 45) return { text: t('中段牛棚', 'Middle Relief'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      return { text: t('敗戰處理', 'Trailing / Mop-Up'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+    }
+
+    function buildReliefLeverageCardHtml(ru, isLoading) {
+      if (isLoading) {
+        return `
+          <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1">
+            <div class="text-xs text-slate-500 font-bold">${t('平手/領先登板', 'Tied/Lead %')}</div>
+            <div class="text-base font-bold text-slate-400 leading-tight py-1">...</div>
+            <span class="text-[10px] text-slate-400">${t('計算中', 'Loading')}</span>
+          </div>
+        `;
+      }
+      if (!ru || ru.tied_lead_pct === null || ru.tied_lead_pct === undefined || !ru.scored_g) return '';
+
+      const pct = Number(ru.tied_lead_pct);
+      const tag = getReliefLeverageTag(pct);
+      const gUnit = t('場', 'G');
+
+      const fmtLeadDiff = (ru.tied_lead_avg_diff !== null && ru.tied_lead_avg_diff !== undefined)
+        ? `+${Number(ru.tied_lead_avg_diff).toFixed(1)}`
+        : '-';
+      const fmtTrailDiff = (ru.trailing_avg_diff !== null && ru.trailing_avg_diff !== undefined)
+        ? `${Number(ru.trailing_avg_diff).toFixed(1)}`
+        : '-';
+
+      const subParts = [];
+      if (fmtLeadDiff !== '-') subParts.push(`${t('領先', 'Lead')} ${fmtLeadDiff}`);
+      if (fmtTrailDiff !== '-') subParts.push(`${t('落後', 'Trail')} ${fmtTrailDiff}`);
+
+      const tooltipLines = [
+        t(`後援有比分紀錄場次：${ru.scored_g} 場（依登板第一球分差計算）`, `Scored Relief App: ${ru.scored_g} G (at entry pitch)`),
+        t(`平手/領先登板：${ru.tied_lead_g} 場 (${pct.toFixed(1)}%) · 均分差 ${fmtLeadDiff}`, `Tied/Lead: ${ru.tied_lead_g} G (${pct.toFixed(1)}%) · Avg ${fmtLeadDiff}`),
+        (ru.trailing_g !== null && ru.trailing_g !== undefined)
+          ? t(`落後登板：${ru.trailing_g} 場 (${Number(ru.trailing_pct).toFixed(1)}%) · 均分差 ${fmtTrailDiff}`, `Trailing: ${ru.trailing_g} G (${Number(ru.trailing_pct).toFixed(1)}%) · Avg ${fmtTrailDiff}`)
+          : null,
+      ].filter(Boolean).join('&#10;');
+
+      const detailRows = [
+        {
+          lbl: t('平手/領先', 'Tied/Lead'),
+          val: `${ru.tied_lead_g}${gUnit} (${pct.toFixed(1)}%) · ${fmtLeadDiff}`
+        },
+        (ru.trailing_g !== null && ru.trailing_g !== undefined)
+          ? {
+              lbl: t('落後登板', 'Trailing'),
+              val: `${ru.trailing_g}${gUnit} (${Number(ru.trailing_pct).toFixed(1)}%) · ${fmtTrailDiff}`
+            }
+          : null,
+      ].filter(Boolean);
+
+      const detailHtml = `
+        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
+          ${detailRows.map(r => `
+            <div class="flex items-center justify-between gap-1 text-slate-600">
+              <span class="font-bold whitespace-nowrap">${r.lbl}</span>
+              <span class="font-mono text-slate-500 whitespace-nowrap">${r.val}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      return `
+        <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1 cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none" title="${tooltipLines}" onclick="this.querySelector('[data-style-detail]')?.classList.toggle('hidden')">
+          <div class="text-xs text-slate-500 font-bold whitespace-nowrap flex items-center gap-1">
+            <span>${t('平手/領先登板', 'Tied/Lead %')}</span>
+            <span class="text-[9px] text-slate-400 font-normal">▾</span>
+          </div>
+          <div class="text-lg font-black text-slate-800 leading-tight">${pct.toFixed(1)}%</div>
+          ${tag
+            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${tag.cls}">${tag.text} · ${ru.tied_lead_g}/${ru.scored_g}${gUnit}</span>`
+            : `<span class="text-[10px] text-slate-400">${ru.tied_lead_g}/${ru.scored_g} ${gUnit}</span>`
+          }
+          ${subParts.length
+            ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap">${subParts.join(' · ')}</div>`
+            : ''
+          }
+          ${detailHtml}
+        </div>
+      `;
+    }
+
+    function renderStyleProfile(simRaw, simPr, role, reliefUsage = currentReliefUsage, usageLoading = currentUsageLoading, startUsage = currentStartUsage) {
       const sec = document.getElementById('styleProfileSection');
       const grid = document.getElementById('styleProfileGrid');
       const keys = role === 'batter' ? ['GB%', 'Pull%', 'Z-Swing%'] : ['Zone%', 'Arm Angle'];
 
       const validItems = keys.filter(k => (simRaw && simRaw[k] !== undefined) || (simPr && simPr[k] !== undefined));
-      if (validItems.length === 0) {
+      const showSpCard = role === 'pitcher' && pitcherSubType === 'SP' && (usageLoading || (startUsage && startUsage.gs > 0));
+      const showRpCard = role === 'pitcher' && pitcherSubType === 'RP' && (usageLoading || (reliefUsage && reliefUsage.relief_g > 0));
+
+      if (validItems.length === 0 && !showSpCard && !showRpCard) {
         sec.classList.add('hidden');
         return;
       }
 
       const lgAvgMap = getLeagueStyleAvg(currentYear, role);
 
-      grid.className = role === 'batter'
-        ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center'
-        : 'grid grid-cols-2 gap-2.5 text-center';
+      const hasRpLeverage = showRpCard && (usageLoading || (reliefUsage && reliefUsage.tied_lead_pct !== null && reliefUsage.tied_lead_pct !== undefined));
+      grid.className = hasRpLeverage
+        ? 'grid grid-cols-2 gap-2.5 text-center'
+        : ((role === 'batter' || showSpCard || showRpCard)
+          ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center'
+          : 'grid grid-cols-2 gap-2.5 text-center');
 
-      grid.innerHTML = keys.map(k => {
+      const baseCards = keys.map(k => {
         const val = simRaw?.[k] ?? '-';
         const pr = simPr?.[k];
-        const tag = getStyleTag(k, pr, val);
+        const tag = getStyleTag(k, pr, val, simPr);
         const diffText = formatStyleDiffText(k, val, lgAvgMap[k]);
+
+        let breakdownRows = null;
+        let subText = diffText;
+        let titleAttr = '';
+
+        if (k === 'GB%' && simRaw?.['LD%'] && simRaw?.['FB%']) {
+          const ldVal = simRaw['LD%'];
+          const fbVal = simRaw['FB%'];
+          subText = `${t('平飛', 'LD')} ${ldVal} · ${t('飛球', 'FB')} ${fbVal}`;
+          breakdownRows = [
+            { lbl: t('滾球', 'GB%'), val, pr, diff: diffText },
+            { lbl: t('平飛', 'LD%'), val: ldVal, pr: simPr?.['LD%'], diff: formatStyleDiffText('LD%', ldVal, lgAvgMap['LD%']) },
+            { lbl: t('飛球', 'FB%'), val: fbVal, pr: simPr?.['FB%'], diff: formatStyleDiffText('FB%', fbVal, lgAvgMap['FB%']) },
+          ];
+          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
+        } else if (k === 'Pull%' && simRaw?.['Cent%'] && simRaw?.['Oppo%']) {
+          const centVal = simRaw['Cent%'];
+          const oppoVal = simRaw['Oppo%'];
+          subText = `${t('中路', 'Cent')} ${centVal} · ${t('反方向', 'Oppo')} ${oppoVal}`;
+          breakdownRows = [
+            { lbl: t('拉打', 'Pull%'), val, pr, diff: diffText },
+            { lbl: t('中路', 'Cent%'), val: centVal, pr: simPr?.['Cent%'], diff: formatStyleDiffText('Cent%', centVal, lgAvgMap['Cent%']) },
+            { lbl: t('反方向', 'Oppo%'), val: oppoVal, pr: simPr?.['Oppo%'], diff: formatStyleDiffText('Oppo%', oppoVal, lgAvgMap['Oppo%']) },
+          ];
+          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
+        } else if (k === 'Z-Swing%' && (simRaw?.['O-Swing%'] || simRaw?.['Z-Contact%'] || simRaw?.['O-Contact%'] || simRaw?.['P/PA'])) {
+          const oSwVal = simRaw?.['O-Swing%'] ?? '-';
+          const zConVal = simRaw?.['Z-Contact%'] ?? '-';
+          const oConVal = simRaw?.['O-Contact%'] ?? '-';
+          const ppaVal = simRaw?.['P/PA'];
+          const ppaPr = simPr?.['P/PA'];
+          if (ppaVal) {
+            subText = (ppaPr !== undefined && ppaPr !== null)
+              ? `${ppaVal} P/PA (PR ${ppaPr})`
+              : `${ppaVal} P/PA`;
+          } else {
+            subText = zConVal !== '-' ? `${t('好球帶擊球 Z-Con', 'Z-Contact')} ${zConVal}` : (oSwVal !== '-' ? `${t('壞球追打 O-Swing', 'O-Swing')} ${oSwVal}` : diffText);
+          }
+          breakdownRows = [
+            { lbl: t('好球帶出棒', 'Z-Swing%'), val, pr, diff: diffText },
+            { lbl: t('壞球追打', 'O-Swing%'), val: oSwVal, pr: simPr?.['O-Swing%'], diff: formatStyleDiffText('O-Swing%', oSwVal, lgAvgMap['O-Swing%']) },
+            { lbl: t('好球帶擊球', 'Z-Contact%'), val: zConVal, pr: simPr?.['Z-Contact%'], diff: formatStyleDiffText('Z-Contact%', zConVal, lgAvgMap['Z-Contact%']) },
+            { lbl: t('壞球碰球', 'O-Contact%'), val: oConVal, pr: simPr?.['O-Contact%'], diff: formatStyleDiffText('O-Contact%', oConVal, lgAvgMap['O-Contact%']) },
+          ];
+          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
+        } else if (k === 'Zone%' && (simRaw?.['F-Strike%'] || simRaw?.['CStr%'] || simRaw?.['CSW%'])) {
+          const fStrVal = simRaw?.['F-Strike%'] ?? '-';
+          const cStrVal = simRaw?.['CStr%'] ?? '-';
+          const cswVal = simRaw?.['CSW%'] ?? '-';
+          subText = fStrVal !== '-' ? `${t('首球好球 F-Str', 'F-Strike')} ${fStrVal}` : (cswVal !== '-' ? `${t('好球+揮空 CSW', 'CSW')} ${cswVal}` : diffText);
+          breakdownRows = [
+            { lbl: t('好球帶進壘', 'Zone%'), val, pr, diff: diffText },
+            { lbl: t('首球好球', 'F-Strike%'), val: fStrVal, pr: simPr?.['F-Strike%'], diff: formatStyleDiffText('F-Strike%', fStrVal, lgAvgMap['F-Strike%']) },
+            { lbl: t('站著好球', 'CStr%'), val: cStrVal, pr: simPr?.['CStr%'], diff: formatStyleDiffText('CStr%', cStrVal, lgAvgMap['CStr%']) },
+            { lbl: t('CSW 率', 'CSW%'), val: cswVal, pr: simPr?.['CSW%'], diff: formatStyleDiffText('CSW%', cswVal, lgAvgMap['CSW%']) },
+          ];
+          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
+        }
+
+        const clickableCls = breakdownRows ? 'cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none' : '';
+        const clickHandler = breakdownRows ? `onclick="this.querySelector('[data-style-detail]')?.classList.toggle('hidden')"` : '';
+        const detailHtml = breakdownRows ? `
+          <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
+            ${breakdownRows.map(r => `
+              <div class="flex items-center justify-between gap-1 text-slate-600">
+                <span class="font-bold">${r.lbl} ${r.val}</span>
+                <span class="font-mono text-slate-400">PR ${r.pr ?? '-'}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
         return `
-          <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1">
-            <div class="text-xs text-slate-500 font-bold">${k}</div>
+          <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-between gap-1 ${clickableCls}" ${titleAttr} ${clickHandler}>
+            <div class="text-xs text-slate-500 font-bold flex items-center gap-1">
+              <span>${k}</span>
+              ${breakdownRows ? `<span class="text-[9px] text-slate-400 font-normal">▾</span>` : ''}
+            </div>
             <div class="text-lg font-black text-slate-800 leading-tight">${val}</div>
             ${tag
               ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${tag.cls}">${tag.text} · PR ${pr}</span>`
               : `<span class="text-[10px] text-slate-400">-</span>`
             }
-            ${diffText
-              ? `<div class="text-[10px] text-slate-400 font-medium">${diffText}</div>`
+            ${subText
+              ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap">${subText}</div>`
               : ''
             }
+            ${detailHtml}
           </div>
         `;
-      }).join('');
+      });
+
+      if (showSpCard) {
+        const spHtml = buildStartUsageCardHtml(startUsage, usageLoading, simPr);
+        if (spHtml) baseCards.push(spHtml);
+      } else if (showRpCard) {
+        const rpHtml = buildReliefUsageCardHtml(reliefUsage, usageLoading, simPr);
+        if (rpHtml) baseCards.push(rpHtml);
+        const rpLevHtml = buildReliefLeverageCardHtml(reliefUsage, usageLoading);
+        if (rpLevHtml) baseCards.push(rpLevHtml);
+      }
+
+      grid.innerHTML = baseCards.join('');
       sec.classList.remove('hidden');
     }
 
@@ -2907,12 +3472,12 @@
       const vlBtn = document.querySelector('#splitTabs button[data-split="vl"]');
       const vrBtn = document.querySelector('#splitTabs button[data-split="vr"]');
       if (vlBtn) {
-        vlBtn.textContent = isPit ? '對左打' : '對左投';
-        vlBtn.dataset.title = isPit ? '對左打 (vs LHH)' : '對左投 (vs LHP)';
+        vlBtn.textContent = isPit ? t('對左打', 'vs LHH') : t('對左投', 'vs LHP');
+        vlBtn.dataset.title = isPit ? t('對左打 (vs LHH)', 'vs LHH') : t('對左投 (vs LHP)', 'vs LHP');
       }
       if (vrBtn) {
-        vrBtn.textContent = isPit ? '對右打' : '對右投';
-        vrBtn.dataset.title = isPit ? '對右打 (vs RHH)' : '對右投 (vs RHP)';
+        vrBtn.textContent = isPit ? t('對右打', 'vs RHH') : t('對右投', 'vs RHP');
+        vrBtn.dataset.title = isPit ? t('對右打 (vs RHH)', 'vs RHH') : t('對右投 (vs RHP)', 'vs RHP');
       }
       const activeBtn = document.querySelector(`#splitTabs button[data-split="${currentSplit}"]`);
       if (activeBtn) {
@@ -2969,19 +3534,27 @@
         secTitle.textContent = 'Standard ERA+';
         secVal.textContent = fg['ERA+'] ?? 'N/A';
         const b = getPrBadgeStyle(fgPr['ERA+']);
-        secBadge.textContent = b ? b.label : '100 為聯盟平均';
+        secBadge.textContent = b ? b.label : t('100 為聯盟平均', '100 = Lg Avg');
         secBadge.className = `inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${b ? b.cls : 'bg-slate-100 text-slate-600 border-slate-200'}`;
       } else {
         secTitle.textContent = 'Standard OPS+';
         secVal.textContent = fg['OPS+'] ?? 'N/A';
         const b = getPrBadgeStyle(fgPr['OPS+']);
-        secBadge.textContent = b ? b.label : '100 為聯盟平均';
+        secBadge.textContent = b ? b.label : t('100 為聯盟平均', '100 = Lg Avg');
         secBadge.className = `inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full border whitespace-nowrap ${b ? b.cls : 'bg-slate-100 text-slate-600 border-slate-200'}`;
       }
 
+      if (activeRoleMode === 'pitcher') {
+        const localSub = seasonObj?.pitching?.sub_role;
+        if (localSub) pitcherSubType = localSub;
+      }
+      currentStartUsage = null;
+      currentReliefUsage = null;
+      currentUsageLoading = (activeRoleMode === 'pitcher');
+
       renderSavantBars(modeData.savant_pr, activeRoleMode);
       renderFgMetrics(fg, fgPr);
-      renderStyleProfile(modeData.sim_raw, modeData.sim_pr, activeRoleMode);
+      renderStyleProfile(modeData.sim_raw, modeData.sim_pr, activeRoleMode, currentReliefUsage, currentUsageLoading, currentStartUsage);
 
       loadAndRenderScouting(p, currentYear, activeRoleMode);
 
@@ -3008,19 +3581,28 @@
       const arsenalSec = document.getElementById('pitchArsenalSection');
       if (activeRoleMode === 'pitcher') {
         arsenalSec.classList.remove('hidden');
-        document.getElementById('pitchArsenalOverview').innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">正在載入 Statcast 球種均速與使用率...</div>`;
-        document.getElementById('pitchUsageSplits').innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">正在載入左右打球種分布與 Run Value...</div>`;
+        document.getElementById('pitchArsenalOverview').innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">${t("正在載入 Statcast 球種均速與使用率...", "Loading Statcast pitch arsenal...")}</div>`;
+        document.getElementById('pitchUsageSplits').innerHTML = `<div class="text-xs text-slate-400 py-6 text-center">${t("正在載入左右打球種分布與 Run Value...", "Loading LHH/RHH pitch splits...")}</div>`;
 
         fetch(`/api/pitch_arsenal/${reqPlayerId}/${reqYear}`)
           .then(r => r.ok ? r.json() : null)
           .then(resData => {
             if (currentPlayer?.mlbam_id === reqPlayerId && currentYear === reqYear && activeRoleMode === 'pitcher') {
-              renderPitchArsenal(resData?.arsenal || null);
+              const arsenalObj = resData?.arsenal || null;
+              renderPitchArsenal(arsenalObj);
+              currentStartUsage = arsenalObj?.start_usage || null;
+              currentReliefUsage = arsenalObj?.relief_usage || null;
+              currentUsageLoading = false;
+              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'pitcher', currentReliefUsage, false, currentStartUsage);
             }
           })
           .catch(() => {
             if (currentPlayer?.mlbam_id === reqPlayerId && currentYear === reqYear && activeRoleMode === 'pitcher') {
               renderPitchArsenal(null);
+              currentStartUsage = null;
+              currentReliefUsage = null;
+              currentUsageLoading = false;
+              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'pitcher', null, false, null);
             }
           });
       } else {
@@ -3050,14 +3632,14 @@
       if (currentSeasonTeams.length === 1) {
         box.innerHTML = `
           <span class="px-2 py-0.5 rounded bg-slate-800 border border-emerald-500/50 text-emerald-300 font-extrabold text-[11px] tracking-normal whitespace-nowrap">
-            賽時隊伍：${currentSeasonTeams[0].abbr}
+            ${t("賽時隊伍：", "Team: ")}${currentSeasonTeams[0].abbr}
           </span>
         `;
         box.classList.remove('hidden');
         return;
       }
 
-      const options = [{ abbr: 'ALL', label: '全季' }, ...currentSeasonTeams.map(t => ({ abbr: t.abbr, label: t.abbr }))];
+      const options = [{ abbr: 'ALL', label: t('全季', 'Total') }, ...currentSeasonTeams.map(tm => ({ abbr: tm.abbr, label: tm.abbr }))];
       box.innerHTML = `
         <div class="inline-flex items-center rounded bg-slate-800 p-0.5 border border-emerald-500/50">
           ${options.map(opt => {
@@ -3093,6 +3675,79 @@
       renderSeasonTeamControls();
     }
 
+    function parseIpToOuts(ipStr) {
+      if (ipStr === null || ipStr === undefined || ipStr === '-') return 0;
+      const parts = String(ipStr).split('.');
+      const whole = parseInt(parts[0], 10) || 0;
+      const frac = parseInt(parts[1], 10) || 0;
+      return whole * 3 + frac;
+    }
+
+    function formatPitcherK9(st) {
+      if (!st) return '-';
+      const raw = st.strikeoutsPer9Inn;
+      if (raw !== undefined && raw !== null && raw !== '' && !String(raw).includes('-')) {
+        const num = parseFloat(raw);
+        if (!isNaN(num)) return num.toFixed(2);
+      }
+      const outs = parseIpToOuts(st.inningsPitched);
+      if (outs > 0 && st.strikeOuts !== undefined && st.strikeOuts !== null) {
+        return ((Number(st.strikeOuts) * 27) / outs).toFixed(2);
+      }
+      return '-';
+    }
+
+    function formatPitcherOps(st) {
+      if (!st) return '-';
+      if (st.ops !== undefined && st.ops !== null && st.ops !== '' && st.ops !== '-.--') {
+        return st.ops;
+      }
+      const obp = parseFloat(st.obp);
+      const slg = parseFloat(st.slg);
+      if (!isNaN(obp) && !isNaN(slg)) {
+        const sum = (obp + slg).toFixed(3);
+        return sum.startsWith('0.') ? sum.slice(1) : sum;
+      }
+      return '-';
+    }
+
+    function formatPitcherGamesPair(st, isAtBatSplit = false) {
+      if (isAtBatSplit || !st) return '-';
+      if (st.gamesPlayed === undefined || st.gamesPlayed === null) return '-';
+      return `${st.gamesPlayed} (${st.gamesStarted ?? 0})`;
+    }
+
+    function formatPitcherWL(st, isAtBatSplit = false) {
+      if (isAtBatSplit || !st) return '-';
+      if (st.wins === undefined && st.losses === undefined) return '-';
+      return `${st.wins ?? 0}-${st.losses ?? 0}`;
+    }
+
+    function formatPitcherBF(st) {
+      if (!st) return '-';
+      if (st.battersFaced !== undefined && st.battersFaced !== null && st.battersFaced !== '') {
+        return st.battersFaced;
+      }
+      if (st.plateAppearances !== undefined && st.plateAppearances !== null && st.plateAppearances !== '') {
+        return st.plateAppearances;
+      }
+      return '-';
+    }
+
+    function formatPitcherSvSvo(st, isAtBatSplit = false, defaultZero = false) {
+      if (isAtBatSplit || !st) return '-';
+      const hasSv = st.saves !== undefined && st.saves !== null && st.saves !== '';
+      if (!hasSv && !defaultZero) return '-';
+      const sv = hasSv ? Number(st.saves) : 0;
+      if (st.saveOpportunities !== undefined && st.saveOpportunities !== null && st.saveOpportunities !== '') {
+        return `${sv} (${Number(st.saveOpportunities)})`;
+      }
+      if (st.blownSaves !== undefined && st.blownSaves !== null && st.blownSaves !== '') {
+        return `${sv} (${sv + Number(st.blownSaves)})`;
+      }
+      return defaultZero ? `${sv} (${sv})` : `${sv}`;
+    }
+
     function aggregateGameLogByMonth(glSplits, group) {
       const byM = {};
       for (const s of glSplits) {
@@ -3102,28 +3757,39 @@
         const st = s.stat;
         const cur = byM[m] || (byM[m] = {
           month: m, G: 0, GS: 0, PA: 0, AB: 0, H: 0, HR: 0, RBI: 0, BB: 0, SO: 0, SB: 0,
-          TB: 0, HBP: 0, SF: 0, W: 0, L: 0, ER: 0, outs: 0
+          TB: 0, HBP: 0, SF: 0, W: 0, L: 0, SV: 0, BS: 0, SVO: 0, HLD: 0, ER: 0, outs: 0
         });
         cur.G += 1;
         cur.H += Number(st.hits || 0);
         cur.HR += Number(st.homeRuns || 0);
         cur.BB += Number(st.baseOnBalls || 0);
         cur.SO += Number(st.strikeOuts || 0);
+        cur.AB += Number(st.atBats || 0);
+        cur.HBP += Number(st.hitByPitch || 0);
+        cur.SF += Number(st.sacFlies || 0);
         if (group === 'hitting') {
           cur.PA += Number(st.plateAppearances || 0);
-          cur.AB += Number(st.atBats || 0);
           cur.RBI += Number(st.rbi || 0);
           cur.SB += Number(st.stolenBases || 0);
           cur.TB += Number(st.totalBases || 0);
-          cur.HBP += Number(st.hitByPitch || 0);
-          cur.SF += Number(st.sacFlies || 0);
         } else {
           cur.GS += Number(st.gamesStarted || 0);
           cur.W += Number(st.wins || 0);
           cur.L += Number(st.losses || 0);
+          const gSv = Number(st.saves || 0);
+          const gBs = Number(st.blownSaves || 0);
+          cur.SV += gSv;
+          cur.BS += gBs;
+          cur.SVO += (st.saveOpportunities !== undefined && st.saveOpportunities !== null && st.saveOpportunities !== '')
+            ? Number(st.saveOpportunities)
+            : (gSv + gBs);
+          cur.HLD += Number(st.holds || 0);
           cur.ER += Number(st.earnedRuns || 0);
-          const ipParts = String(st.inningsPitched || '0').split('.');
-          cur.outs += (parseInt(ipParts[0], 10) || 0) * 3 + (parseInt(ipParts[1], 10) || 0);
+          const tbVal = st.totalBases !== undefined && st.totalBases !== null
+            ? Number(st.totalBases)
+            : (Number(st.hits || 0) + Number(st.doubles || 0) + 2 * Number(st.triples || 0) + 3 * Number(st.homeRuns || 0));
+          cur.TB += tbVal;
+          cur.outs += parseIpToOuts(st.inningsPitched);
         }
       }
       return Object.values(byM).map(c => {
@@ -3146,15 +3812,24 @@
         } else {
           const ipFloat = c.outs / 3;
           const ipStr = `${Math.floor(c.outs / 3)}.${c.outs % 3}`;
+          const avg = c.AB > 0 ? (c.H / c.AB).toFixed(3).replace(/^0/, '') : '-';
+          const obpDen = c.AB + c.BB + c.HBP + c.SF;
+          const obpNum = obpDen > 0 ? (c.H + c.BB + c.HBP) / obpDen : NaN;
+          const slgNum = c.AB > 0 ? c.TB / c.AB : NaN;
+          const ops = (!isNaN(obpNum) && !isNaN(slgNum))
+            ? (obpNum + slgNum).toFixed(3).replace(/^0/, '')
+            : '-';
           return {
             month: c.month,
             stat: {
-              wins: c.W, losses: c.L,
+              wins: c.W, losses: c.L, saves: c.SV, blownSaves: c.BS, saveOpportunities: c.SVO, holds: c.HLD,
               era: ipFloat > 0 ? ((c.ER * 9) / ipFloat).toFixed(2) : '0.00',
               gamesPlayed: c.G, gamesStarted: c.GS, inningsPitched: ipStr,
+              strikeoutsPer9Inn: ipFloat > 0 ? ((c.SO * 9) / ipFloat).toFixed(2) : '-',
               hits: c.H, homeRuns: c.HR, baseOnBalls: c.BB, strikeOuts: c.SO,
               whip: ipFloat > 0 ? ((c.BB + c.H) / ipFloat).toFixed(2) : '0.00',
-              avg: '-'
+              avg,
+              ops
             }
           };
         }
@@ -3166,10 +3841,17 @@
       const monthWrapper = document.getElementById('topMonthlyTableWrapper');
       const group = role === 'pitcher' ? 'pitching' : 'hitting';
 
+      if (role === 'pitcher') {
+        const localSub = currentPlayer?.seasons?.[String(seasonYear)]?.pitching?.sub_role;
+        if (localSub) pitcherSubType = localSub;
+      }
+
+      let cachedSeasonSplits = null;
       try {
         const sRes = await fetch(`https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=season&group=${group}&season=${seasonYear}`);
         const sData = await sRes.json();
         const seasonSplits = sData.stats?.[0]?.splits || [];
+        cachedSeasonSplits = seasonSplits;
         updateSeasonTeamBadgeFromSplits(seasonSplits);
 
         if (role === 'pitcher') {
@@ -3177,11 +3859,16 @@
           const baseSt = totalSplit?.stat;
           if (baseSt && baseSt.gamesPlayed > 0) {
             const gsRatio = (baseSt.gamesStarted || 0) / baseSt.gamesPlayed;
+            const prevSubType = pitcherSubType;
             pitcherSubType = gsRatio < 0.4 ? 'RP' : 'SP';
             if (basePosAbbr !== 'TWP') {
               document.getElementById('playerPos').textContent = pitcherSubType;
             }
             updateFwarBadgeUI();
+            if (prevSubType !== pitcherSubType && currentPlayer && activeRoleMode === 'pitcher') {
+              const mCur = getModeData(currentPlayer.seasons?.[currentYear], 'pitcher');
+              renderStyleProfile(mCur.sim_raw, mCur.sim_pr, 'pitcher', currentReliefUsage, currentUsageLoading, currentStartUsage);
+            }
           }
         } else if (basePosAbbr !== '-') {
           document.getElementById('playerPos').textContent = basePosAbbr;
@@ -3193,21 +3880,25 @@
         : null;
 
       try {
-        let url = '';
-        if (splitCode === 'season') {
-          url = `https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=season&group=${group}&season=${seasonYear}`;
-        } else if (splitCode === 'byMonth') {
-          url = `https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=byMonth&group=${group}&season=${seasonYear}`;
+        let splits = [];
+        if (splitCode === 'season' && cachedSeasonSplits !== null) {
+          splits = cachedSeasonSplits;
         } else {
-          url = `https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=statSplits&group=${group}&season=${seasonYear}&sitCodes=${splitCode}`;
-          if (selectedTeamObj?.id) {
-            url += `&teamId=${selectedTeamObj.id}`;
+          let url = '';
+          if (splitCode === 'season') {
+            url = `https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=season&group=${group}&season=${seasonYear}`;
+          } else if (splitCode === 'byMonth') {
+            url = `https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=byMonth&group=${group}&season=${seasonYear}`;
+          } else {
+            url = `https://statsapi.mlb.com/api/v1/people/${mlbamId}/stats?stats=statSplits&group=${group}&season=${seasonYear}&sitCodes=${splitCode}`;
+            if (selectedTeamObj?.id) {
+              url += `&teamId=${selectedTeamObj.id}`;
+            }
           }
+          const res = await fetch(url);
+          const data = await res.json();
+          splits = data.stats?.[0]?.splits || [];
         }
-
-        const res = await fetch(url);
-        const data = await res.json();
-        let splits = data.stats?.[0]?.splits || [];
 
         const isMatchTeam = (s) => {
           if (selectedSeasonTeam === 'ALL') return true;
@@ -3216,6 +3907,16 @@
           }
           return toTeamAbbr(s.team) === selectedSeasonTeam;
         };
+
+        let displayPitcherRole = pitcherSubType;
+        if (role === 'pitcher' && selectedSeasonTeam !== 'ALL' && cachedSeasonSplits && cachedSeasonSplits.length > 0) {
+          const teamSeasonSplit = cachedSeasonSplits.find(isMatchTeam);
+          const teamBaseSt = teamSeasonSplit?.stat;
+          if (teamBaseSt && teamBaseSt.gamesPlayed > 0) {
+            const teamGsRatio = (teamBaseSt.gamesStarted || 0) / teamBaseSt.gamesPlayed;
+            displayPitcherRole = teamGsRatio < 0.4 ? 'RP' : 'SP';
+          }
+        }
 
         if (splitCode === 'byMonth') {
           if (selectedSeasonTeam !== 'ALL') {
@@ -3231,7 +3932,7 @@
           }
           grid.classList.add('hidden');
           monthWrapper.classList.remove('hidden');
-          renderMonthlyTable(splits, group, seasonYear);
+          renderMonthlyTable(splits, group, seasonYear, displayPitcherRole);
           return;
         }
 
@@ -3246,59 +3947,126 @@
         }
         const st = targetSplit?.stat;
         if (!st) {
-          grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">此分項條件下 ${seasonYear} 球季無數據</div>`;
+          grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">${t(`此分項條件下 ${seasonYear} 球季無數據`, `No ${seasonYear} stats for this split`)}</div>`;
           return;
         }
 
-        const items = group === 'hitting' ? [
-          { k: 'G', v: st.gamesPlayed },
-          { k: 'PA', v: st.plateAppearances },
-          { k: 'H', v: st.hits },
-          { k: 'HR', v: st.homeRuns, hi: true },
-          { k: 'RBI', v: st.rbi },
-          { k: 'SB', v: st.stolenBases },
-          { k: 'AVG', v: st.avg },
-          { k: 'OBP', v: st.obp },
-          { k: 'SLG', v: st.slg },
-          { k: 'OPS', v: st.ops, hi: true },
-        ] : [
-          { k: 'W-L', v: `${st.wins ?? 0}-${st.losses ?? 0}` },
-          { k: 'ERA', v: st.era, hi: true },
-          { k: 'G', v: st.gamesPlayed },
-          { k: 'GS', v: st.gamesStarted },
-          { k: 'IP', v: st.inningsPitched },
-          { k: 'H', v: st.hits },
-          { k: 'HR', v: st.homeRuns },
-          { k: 'BB', v: st.baseOnBalls },
-          { k: 'SO', v: st.strikeOuts, hi: true },
-          { k: 'WHIP', v: st.whip, hi: true },
-          { k: 'AVG', v: st.avg },
-        ];
+        if (role === 'pitcher' && selectedSeasonTeam !== 'ALL' && splitCode === 'season' && st.gamesPlayed > 0) {
+          displayPitcherRole = ((st.gamesStarted || 0) / st.gamesPlayed) < 0.4 ? 'RP' : 'SP';
+        }
 
-        grid.className = group === 'pitching'
-          ? 'grid grid-cols-4 sm:grid-cols-11 gap-1.5 sm:gap-2 text-center'
-          : 'grid grid-cols-5 sm:grid-cols-10 gap-1.5 sm:gap-2 text-center';
+        const isAtBatSplit = ['vl', 'vr', 'risp'].includes(splitCode);
+        const isRp = displayPitcherRole === 'RP';
 
-        grid.innerHTML = items.map(item => `
-          <div class="bg-slate-800/80 rounded px-1.5 sm:px-2 py-1.5 border border-slate-700/70">
-            <div class="text-[10px] font-bold text-slate-400 uppercase">${item.k}</div>
-            <div class="text-xs sm:text-base font-extrabold whitespace-nowrap ${item.hi ? 'text-amber-400' : 'text-white'}">${item.v ?? '-'}</div>
-          </div>
-        `).join('');
+        let items;
+        if (group === 'hitting') {
+          if (isAtBatSplit) {
+            items = [
+              { k: 'PA', v: st.plateAppearances },
+              { k: 'AB', v: st.atBats },
+              { k: 'H', v: st.hits },
+              { k: '2B', v: st.doubles },
+              { k: 'HR', v: st.homeRuns, hi: true },
+              { k: 'RBI', v: st.rbi },
+              { k: 'SO', v: st.strikeOuts },
+              { k: 'BB', v: st.baseOnBalls },
+              { k: 'AVG', v: st.avg },
+              { k: 'OBP', v: st.obp },
+              { k: 'SLG', v: st.slg },
+              { k: 'OPS', v: st.ops, hi: true },
+            ];
+          } else {
+            items = [
+              { k: 'G', v: st.gamesPlayed },
+              { k: 'PA', v: st.plateAppearances },
+              { k: 'H', v: st.hits },
+              { k: 'HR', v: st.homeRuns, hi: true },
+              { k: 'RBI', v: st.rbi },
+              { k: 'SB', v: st.stolenBases },
+              { k: 'SO', v: st.strikeOuts },
+              { k: 'BB', v: st.baseOnBalls },
+              { k: 'AVG', v: st.avg },
+              { k: 'OBP', v: st.obp },
+              { k: 'SLG', v: st.slg },
+              { k: 'OPS', v: st.ops, hi: true },
+            ];
+          }
+        } else if (isAtBatSplit) {
+          items = [
+            { k: 'BF', v: formatPitcherBF(st) },
+            { k: 'IP', v: st.inningsPitched },
+            { k: 'H', v: st.hits },
+            { k: 'HR', v: st.homeRuns },
+            { k: 'BB', v: st.baseOnBalls },
+            { k: 'SO', v: st.strikeOuts, hi: true },
+            { k: 'K/9', v: formatPitcherK9(st) },
+            { k: 'WHIP', v: st.whip, hi: true },
+            { k: 'AVG', v: st.avg },
+            { k: 'OBP', v: st.obp },
+            { k: 'SLG', v: st.slg },
+            { k: 'OPS', v: formatPitcherOps(st), hi: true },
+          ];
+        } else if (isRp) {
+          const hldVal = st.holds ?? (splitCode === 'season' ? 0 : '-');
+          const svSvoVal = formatPitcherSvSvo(st, false, splitCode === 'season');
+          items = [
+            { k: 'W-L', v: formatPitcherWL(st, false) },
+            { k: 'ERA', v: st.era, hi: true },
+            { k: 'G (GS)', v: formatPitcherGamesPair(st, false) },
+            { k: 'IP', v: st.inningsPitched },
+            { k: 'H', v: st.hits },
+            { k: 'HR', v: st.homeRuns },
+            { k: 'BB', v: st.baseOnBalls },
+            { k: 'SO', v: st.strikeOuts, hi: true },
+            { k: 'HLD', v: hldVal, hi: true },
+            { k: 'SV (SVO)', v: svSvoVal, hi: true },
+            { k: 'WHIP', v: st.whip, hi: true },
+            { k: 'AVG', v: st.avg },
+          ];
+        } else {
+          items = [
+            { k: 'W-L', v: formatPitcherWL(st, false) },
+            { k: 'ERA', v: st.era, hi: true },
+            { k: 'G (GS)', v: formatPitcherGamesPair(st, false) },
+            { k: 'IP', v: st.inningsPitched },
+            { k: 'H', v: st.hits },
+            { k: 'HR', v: st.homeRuns },
+            { k: 'BB', v: st.baseOnBalls },
+            { k: 'SO', v: st.strikeOuts, hi: true },
+            { k: 'WHIP', v: st.whip, hi: true },
+            { k: 'K/9', v: formatPitcherK9(st) },
+            { k: 'AVG', v: st.avg },
+            { k: 'OPS', v: formatPitcherOps(st), hi: true },
+          ];
+        }
+
+        grid.className = 'grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-12 gap-1.5 sm:gap-2 text-center';
+
+        grid.innerHTML = items.map(item => {
+          const dispVal = (item.v === undefined || item.v === null || item.v === '') ? '-' : item.v;
+          const valColor = (item.hi && dispVal !== '-') ? 'text-amber-400' : 'text-white';
+          const sizeCls = 'text-xs sm:text-sm xl:text-base';
+          return `
+            <div class="bg-slate-800/80 rounded px-1.5 sm:px-2 py-1.5 border border-slate-700/70">
+              <div class="text-[10px] font-bold text-slate-400 uppercase whitespace-nowrap">${item.k}</div>
+              <div class="${sizeCls} font-extrabold whitespace-nowrap ${valColor}">${dispVal}</div>
+            </div>
+          `;
+        }).join('');
       } catch (_) {
         monthWrapper.classList.add('hidden');
         grid.classList.remove('hidden');
-        grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">MLB 官方數據載入失敗</div>`;
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">${t("MLB 官方數據載入失敗", "Failed to load MLB official stats")}</div>`;
       }
     }
 
-    function renderMonthlyTable(splits, group, seasonYear) {
+    function renderMonthlyTable(splits, group, seasonYear, displayPitcherRole = pitcherSubType) {
       const thead = document.getElementById('monthlyTableHead');
       const tbody = document.getElementById('monthlyTableBody');
 
       if (!splits.length) {
         thead.innerHTML = '';
-        tbody.innerHTML = `<tr><td class="py-3 text-center text-slate-400">${seasonYear} 球季尚無逐月出賽紀錄</td></tr>`;
+        tbody.innerHTML = `<tr><td class="py-3 text-center text-slate-400">${t(`${seasonYear} 球季尚無逐月出賽紀錄`, `No monthly logs for ${seasonYear}`)}</td></tr>`;
         return;
       }
 
@@ -3306,16 +4074,16 @@
 
       if (group === 'hitting') {
         thead.innerHTML = `
-          <th class="py-2 px-2.5 text-left whitespace-nowrap">月份</th>
+          <th class="py-2 px-2.5 text-left whitespace-nowrap">${t("月份", "Month")}</th>
           <th class="py-2 px-2 whitespace-nowrap">G</th><th class="py-2 px-2 whitespace-nowrap">PA</th><th class="py-2 px-2 whitespace-nowrap">AB</th>
           <th class="py-2 px-2 whitespace-nowrap">H</th><th class="py-2 px-2 whitespace-nowrap">HR</th><th class="py-2 px-2 whitespace-nowrap">RBI</th>
-          <th class="py-2 px-2 whitespace-nowrap">BB</th><th class="py-2 px-2 whitespace-nowrap">SO</th><th class="py-2 px-2 whitespace-nowrap">SB</th>
+          <th class="py-2 px-2 whitespace-nowrap">SB</th><th class="py-2 px-2 whitespace-nowrap">SO</th><th class="py-2 px-2 whitespace-nowrap">BB</th>
           <th class="py-2 px-2 whitespace-nowrap">AVG</th><th class="py-2 px-2 whitespace-nowrap">OBP</th><th class="py-2 px-2 whitespace-nowrap">SLG</th>
           <th class="py-2 px-2.5 text-amber-400 font-bold whitespace-nowrap">OPS</th>
         `;
         tbody.innerHTML = sortedSplits.map(s => {
           const st = s.stat;
-          const mLabel = s.month ? `${s.month} 月` : (s.split?.description || '-');
+          const mLabel = formatMonthLabel(s.month, s.split?.description);
           return `
             <tr class="hover:bg-slate-800/60">
               <td class="py-1.5 px-2.5 text-left font-bold text-blue-300 whitespace-nowrap">${mLabel}</td>
@@ -3325,9 +4093,9 @@
               <td class="py-1.5 px-2 whitespace-nowrap">${st.hits ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.homeRuns ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.rbi ?? '-'}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap">${st.baseOnBalls ?? '-'}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap">${st.strikeOuts ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.stolenBases ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.strikeOuts ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.baseOnBalls ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.avg ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.obp ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.slg ?? '-'}</td>
@@ -3335,31 +4103,61 @@
             </tr>
           `;
         }).join('');
-      } else {
+      } else if (displayPitcherRole === 'RP') {
         thead.innerHTML = `
-          <th class="py-2 px-2.5 text-left whitespace-nowrap">月份</th>
-          <th class="py-2 px-2 whitespace-nowrap">W-L</th><th class="py-2 px-2 text-amber-400 whitespace-nowrap">ERA</th><th class="py-2 px-2 whitespace-nowrap">G</th>
-          <th class="py-2 px-2 whitespace-nowrap">GS</th><th class="py-2 px-2 whitespace-nowrap">IP</th><th class="py-2 px-2 whitespace-nowrap">H</th>
-          <th class="py-2 px-2 whitespace-nowrap">HR</th><th class="py-2 px-2 whitespace-nowrap">BB</th><th class="py-2 px-2 whitespace-nowrap">SO</th>
-          <th class="py-2 px-2 text-amber-400 whitespace-nowrap">WHIP</th><th class="py-2 px-2.5 whitespace-nowrap">AVG</th>
+          <th class="py-2 px-2.5 text-left whitespace-nowrap">${t("月份", "Month")}</th>
+          <th class="py-2 px-2 whitespace-nowrap">W-L</th><th class="py-2 px-2 text-amber-400 whitespace-nowrap">ERA</th><th class="py-2 px-2 whitespace-nowrap">G (GS)</th>
+          <th class="py-2 px-2 whitespace-nowrap">IP</th><th class="py-2 px-2 whitespace-nowrap">H</th><th class="py-2 px-2 whitespace-nowrap">HR</th>
+          <th class="py-2 px-2 whitespace-nowrap">BB</th><th class="py-2 px-2 whitespace-nowrap">SO</th><th class="py-2 px-2 text-amber-400 whitespace-nowrap">HLD</th>
+          <th class="py-2 px-2 text-amber-400 whitespace-nowrap">SV (SVO)</th><th class="py-2 px-2 text-amber-400 whitespace-nowrap">WHIP</th><th class="py-2 px-2.5 whitespace-nowrap">AVG</th>
         `;
         tbody.innerHTML = sortedSplits.map(s => {
           const st = s.stat;
-          const mLabel = s.month ? `${s.month} 月` : (s.split?.description || '-');
+          const mLabel = formatMonthLabel(s.month, s.split?.description);
           return `
             <tr class="hover:bg-slate-800/60">
               <td class="py-1.5 px-2.5 text-left font-bold text-blue-300 whitespace-nowrap">${mLabel}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap">${st.wins ?? 0}-${st.losses ?? 0}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${formatPitcherWL(st, false)}</td>
               <td class="py-1.5 px-2 font-extrabold text-amber-400 whitespace-nowrap">${st.era ?? '-'}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap">${st.gamesPlayed ?? '-'}</td>
-              <td class="py-1.5 px-2 whitespace-nowrap">${st.gamesStarted ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${formatPitcherGamesPair(st, false)}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.inningsPitched ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.hits ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.homeRuns ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.baseOnBalls ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.strikeOuts ?? '-'}</td>
+              <td class="py-1.5 px-2 font-extrabold text-amber-400 whitespace-nowrap">${st.holds ?? 0}</td>
+              <td class="py-1.5 px-2 font-extrabold text-amber-400 whitespace-nowrap">${formatPitcherSvSvo(st, false, true)}</td>
+              <td class="py-1.5 px-2 font-extrabold text-amber-400 whitespace-nowrap">${st.whip ?? '-'}</td>
+              <td class="py-1.5 px-2.5 whitespace-nowrap">${st.avg ?? '-'}</td>
+            </tr>
+          `;
+        }).join('');
+      } else {
+        thead.innerHTML = `
+          <th class="py-2 px-2.5 text-left whitespace-nowrap">${t("月份", "Month")}</th>
+          <th class="py-2 px-2 whitespace-nowrap">W-L</th><th class="py-2 px-2 text-amber-400 whitespace-nowrap">ERA</th><th class="py-2 px-2 whitespace-nowrap">G (GS)</th>
+          <th class="py-2 px-2 whitespace-nowrap">IP</th><th class="py-2 px-2 whitespace-nowrap">H</th><th class="py-2 px-2 whitespace-nowrap">HR</th>
+          <th class="py-2 px-2 whitespace-nowrap">BB</th><th class="py-2 px-2 whitespace-nowrap">SO</th><th class="py-2 px-2 text-amber-400 whitespace-nowrap">WHIP</th>
+          <th class="py-2 px-2 whitespace-nowrap">K/9</th><th class="py-2 px-2 whitespace-nowrap">AVG</th><th class="py-2 px-2.5 text-amber-400 whitespace-nowrap">OPS</th>
+        `;
+        tbody.innerHTML = sortedSplits.map(s => {
+          const st = s.stat;
+          const mLabel = formatMonthLabel(s.month, s.split?.description);
+          return `
+            <tr class="hover:bg-slate-800/60">
+              <td class="py-1.5 px-2.5 text-left font-bold text-blue-300 whitespace-nowrap">${mLabel}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${formatPitcherWL(st, false)}</td>
+              <td class="py-1.5 px-2 font-extrabold text-amber-400 whitespace-nowrap">${st.era ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${formatPitcherGamesPair(st, false)}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.inningsPitched ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.hits ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.homeRuns ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.baseOnBalls ?? '-'}</td>
               <td class="py-1.5 px-2 whitespace-nowrap">${st.strikeOuts ?? '-'}</td>
               <td class="py-1.5 px-2 font-extrabold text-amber-400 whitespace-nowrap">${st.whip ?? '-'}</td>
-              <td class="py-1.5 px-2.5 whitespace-nowrap">${st.avg ?? '-'}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${formatPitcherK9(st)}</td>
+              <td class="py-1.5 px-2 whitespace-nowrap">${st.avg ?? '-'}</td>
+              <td class="py-1.5 px-2.5 font-extrabold text-amber-400 whitespace-nowrap">${formatPitcherOps(st)}</td>
             </tr>
           `;
         }).join('');
@@ -3380,14 +4178,14 @@
       const legend = document.getElementById('savantLegend');
 
       if (!prList || prList.length === 0) {
-        container.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">${currentYear} 球季暫無 Statcast 數據</div>`;
+        container.innerHTML = `<div class="text-sm text-slate-400 py-8 text-center">${t(`${currentYear} 球季暫無 Statcast 數據`, `No Statcast data for ${currentYear}`)}</div>`;
         return;
       }
 
       const hasUnqualified = prList.some(item => item.pr === null || item.pr === undefined);
       legend.textContent = hasUnqualified
-        ? '斜線為未達官方PR門檻之參考分布 / 右側為實測數據'
-        : '圓圈為 PR 值 / 右側為實測數據';
+        ? t('斜線為未達官方PR門檻之參考分布 / 右側為實測數據', 'Hatched = Unqualified est. / Right = Actual')
+        : t('圓圈為 PR 值 / 右側為實測數據', 'Circle = Percentile / Right = Actual');
 
       let renderedPitchingDivider = false;
 
@@ -3459,7 +4257,7 @@
       if (!scouting) {
         container.innerHTML = `
           <div class="text-center py-6 text-slate-400 text-sm">
-            此球員無公開新秀球探報告（或需透過 python server.py 啟動以即時讀取 FanGraphs 報告）。
+            ${t("此球員無公開新秀球探報告（或需透過 python server.py 啟動以即時讀取 FanGraphs 報告）。", "No public prospect scouting report available (ensure server.py is running).")}
           </div>`;
         return;
       }
@@ -3522,7 +4320,7 @@
       const entries = Object.entries(fg || {}).filter(([k]) => !skipKeys.has(k));
 
       if (entries.length === 0) {
-        grid.innerHTML = `<div class="col-span-2 sm:col-span-3 text-xs text-slate-400 py-2">${currentYear} 球季暫無 FanGraphs 數據</div>`;
+        grid.innerHTML = `<div class="col-span-2 sm:col-span-3 text-xs text-slate-400 py-2">${t(`${currentYear} 球季暫無 FanGraphs 數據`, `No FanGraphs data for ${currentYear}`)}</div>`;
         return;
       }
 

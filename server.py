@@ -11,7 +11,8 @@ import time
 from urllib.parse import parse_qs, urlparse
 from curl_cffi import requests
 
-VERSION = "v4.11"
+VERSION = "v4.16"
+FG_CACHE_VER = "v4.11"
 PORT = int(os.environ.get("PORT", 8000))
 CACHE_FILE = "player_extra_cache.json"
 CF_PROFILE_DIR = os.path.join("cache", "fg_chrome_profile")
@@ -509,7 +510,7 @@ def extract_fg_roster_info(page_props: dict, html_text: str) -> dict:
 
 
 def get_fg_leaderboard_data():
-    cache_key = f"fg_lb_full_{VERSION}"
+    cache_key = f"fg_lb_full_{FG_CACHE_VER}"
     cached, hit = cache_get(cache_key)
     if hit:
         return cached
@@ -611,7 +612,7 @@ def lookup_fg_live_stats(player_name: str, year: str, role: str):
 
 def fetch_fg_player_scouting(fg_id: str, player_name: str = "", year: str = "2026", role: str = "batter"):
     clean_id = str(fg_id).replace(".0", "").strip()
-    cache_key = f"fg_{VERSION}_{clean_id}_{player_name}_{year}_{role}"
+    cache_key = f"fg_{FG_CACHE_VER}_{clean_id}_{player_name}_{year}_{role}"
     cached, hit = cache_get(cache_key, ttl=FG_CACHE_TTL)
     if hit:
         return cached
@@ -800,7 +801,7 @@ def fetch_pitcher_custom_csv_row(mlbam_id: str, year: str) -> dict:
 
 def fetch_league_pitch_avg_speed(year: str, hand: str) -> dict:
     hand = "L" if str(hand).upper() == "L" else "R"
-    cache_key = f"lg_pitch_avg_{VERSION}_{year}_{hand}"
+    cache_key = f"lg_pitch_avg_{FG_CACHE_VER}_{year}_{hand}"
     cached, hit = cache_get(cache_key)
     if hit:
         return cached
@@ -861,6 +862,180 @@ def fetch_league_pitch_avg_speed(year: str, hand: str) -> dict:
     return avg_map
 
 
+def _parse_ip_to_outs(ip_str) -> int:
+    if not is_valid_val(ip_str):
+        return 0
+    parts = str(ip_str).strip().split(".")
+    try:
+        whole = int(parts[0])
+        frac = int(parts[1]) if len(parts) > 1 else 0
+        return whole * 3 + frac
+    except Exception:
+        return 0
+
+
+def fetch_pitcher_gamelog_split(mlbam_id: str, year: str):
+    """從 MLB Stats API 取得投手單季逐場登板紀錄，嚴格拆分先發 (GS > 0) 與後援 (GS == 0) 場次與出局數"""
+    url = f"https://statsapi.mlb.com/api/v1/people/{mlbam_id}/stats?stats=gameLog&group=pitching&season={year}"
+    try:
+        res = requests.get(url, impersonate="chrome", timeout=15)
+        if res.status_code != 200:
+            return None
+        data = res.json()
+        splits = data.get("stats", [{}])[0].get("splits", []) if data.get("stats") else []
+        start_games = []
+        relief_games = []
+        for sp in splits:
+            st = sp.get("stat") or {}
+            gpk = str((sp.get("game") or {}).get("gamePk") or "").strip()
+            outs = _parse_ip_to_outs(st.get("inningsPitched"))
+            bf_raw = st.get("battersFaced")
+            bf = int(bf_raw) if is_valid_val(bf_raw) else None
+            p_raw = st.get("numberOfPitches")
+            if not is_valid_val(p_raw):
+                p_raw = st.get("pitchesThrown")
+            pitches = int(p_raw) if is_valid_val(p_raw) else None
+            item = {"game_pk": gpk, "outs": outs, "bf": bf, "pitches": pitches}
+            if int(st.get("gamesStarted") or 0) > 0:
+                start_games.append(item)
+            else:
+                relief_games.append(item)
+        return {"starts": start_games, "relief": relief_games}
+    except Exception as e:
+        print(f"[{VERSION} MLB GameLog 抓取異常] {mlbam_id} ({year}): {e}")
+        return None
+
+
+def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict, game_start_guess: set, game_entry_diff: dict = None):
+    """整合 Statcast 逐球局數與 MLB 官方 gameLog，分別計算先發 IP/GS（僅計先發局數）與後援跨局比例（僅計後援場次）"""
+    gl_split = fetch_pitcher_gamelog_split(mlbam_id, year)
+    start_usage = None
+    relief_usage = None
+
+    if gl_split is not None:
+        start_games = gl_split["starts"]
+        relief_games = gl_split["relief"]
+
+        if start_games:
+            gs = len(start_games)
+            start_outs = sum(g["outs"] for g in start_games)
+            start_ip_str = f"{start_outs // 3}.{start_outs % 3}"
+            ip_per_gs = round((start_outs / 3.0) / gs, 2)
+            six_plus_g = sum(1 for g in start_games if g["outs"] >= 18)
+            six_plus_pct = round((six_plus_g / gs) * 100.0, 1)
+
+            bf_vals = [g["bf"] for g in start_games if g.get("bf") is not None]
+            bf_per_gs = round(sum(bf_vals) / len(bf_vals), 1) if bf_vals else None
+
+            pitch_vals = [g["pitches"] for g in start_games if g.get("pitches") is not None]
+            pitches_per_gs = round(sum(pitch_vals) / len(pitch_vals), 1) if pitch_vals else None
+
+            p_bf_pairs = [(g["pitches"], g["bf"]) for g in start_games if g.get("pitches") is not None and g.get("bf")]
+            tot_p_st = sum(p for p, _ in p_bf_pairs)
+            tot_bf_st = sum(b for _, b in p_bf_pairs)
+            pitches_per_bf = round(tot_p_st / tot_bf_st, 2) if tot_bf_st > 0 else None
+
+            start_usage = {
+                "gs": gs,
+                "start_ip_str": start_ip_str,
+                "ip_per_gs": ip_per_gs,
+                "bf_per_gs": bf_per_gs,
+                "pitches_per_gs": pitches_per_gs,
+                "pitches_per_bf": pitches_per_bf,
+                "six_plus_g": six_plus_g,
+                "six_plus_pct": six_plus_pct,
+            }
+
+        if relief_games:
+            relief_g = len(relief_games)
+            over_1ip_g = sum(1 for g in relief_games if g["outs"] >= 4)
+            total_outs = sum(g["outs"] for g in relief_games)
+            avg_ip = round((total_outs / 3.0) / relief_g, 2)
+            over_1ip_pct = round((over_1ip_g / relief_g) * 100.0, 1)
+
+            if game_innings:
+                up_and_down_g = 0
+                for g in relief_games:
+                    inngs = game_innings.get(g["game_pk"])
+                    if inngs is not None:
+                        if len(inngs) >= 2:
+                            up_and_down_g += 1
+                    elif g["outs"] >= 4:
+                        up_and_down_g += 1
+                up_and_down_pct = round((up_and_down_g / relief_g) * 100.0, 1)
+                exact_statcast = True
+            else:
+                up_and_down_g = None
+                up_and_down_pct = None
+                exact_statcast = False
+
+            rel_pitch_vals = [g["pitches"] for g in relief_games if g.get("pitches") is not None]
+            avg_pitches = round(sum(rel_pitch_vals) / len(rel_pitch_vals), 1) if rel_pitch_vals else None
+
+            rel_p_bf = [(g["pitches"], g["bf"]) for g in relief_games if g.get("pitches") is not None and g.get("bf")]
+            tot_p_rel = sum(p for p, _ in rel_p_bf)
+            tot_bf_rel = sum(b for _, b in rel_p_bf)
+            rel_pitches_per_bf = round(tot_p_rel / tot_bf_rel, 2) if tot_bf_rel > 0 else None
+
+            tied_lead_diffs = []
+            trailing_diffs = []
+            if game_entry_diff:
+                for g in relief_games:
+                    d = game_entry_diff.get(g["game_pk"])
+                    if d is not None:
+                        if d >= 0:
+                            tied_lead_diffs.append(d)
+                        else:
+                            trailing_diffs.append(d)
+
+            scored_g = len(tied_lead_diffs) + len(trailing_diffs)
+            tied_lead_g = len(tied_lead_diffs) if scored_g > 0 else None
+            tied_lead_pct = round((len(tied_lead_diffs) / scored_g) * 100.0, 1) if scored_g > 0 else None
+            tied_lead_avg_diff = round(sum(tied_lead_diffs) / len(tied_lead_diffs), 1) if tied_lead_diffs else None
+            trailing_g = len(trailing_diffs) if scored_g > 0 else None
+            trailing_pct = round((len(trailing_diffs) / scored_g) * 100.0, 1) if scored_g > 0 else None
+            trailing_avg_diff = round(sum(trailing_diffs) / len(trailing_diffs), 1) if trailing_diffs else None
+
+            relief_usage = {
+                "relief_g": relief_g,
+                "up_and_down_g": up_and_down_g,
+                "up_and_down_pct": up_and_down_pct,
+                "over_1ip_g": over_1ip_g,
+                "over_1ip_pct": over_1ip_pct,
+                "avg_ip": avg_ip,
+                "avg_pitches": avg_pitches,
+                "pitches_per_bf": rel_pitches_per_bf,
+                "scored_g": scored_g if scored_g > 0 else None,
+                "tied_lead_g": tied_lead_g,
+                "tied_lead_pct": tied_lead_pct,
+                "tied_lead_avg_diff": tied_lead_avg_diff,
+                "trailing_g": trailing_g,
+                "trailing_pct": trailing_pct,
+                "trailing_avg_diff": trailing_avg_diff,
+                "exact_statcast": exact_statcast,
+            }
+
+        return start_usage, relief_usage
+
+    # 若 MLB Stats API 暫時無法連線，退回純 Statcast 估算（排除第 1 局 0 出局先發場次）
+    if game_innings:
+        rel_gpks = [gpk for gpk in game_innings.keys() if gpk not in game_start_guess]
+        if rel_gpks:
+            relief_g = len(rel_gpks)
+            up_and_down_g = sum(1 for gpk in rel_gpks if len(game_innings[gpk]) >= 2)
+            relief_usage = {
+                "relief_g": relief_g,
+                "up_and_down_g": up_and_down_g,
+                "up_and_down_pct": round((up_and_down_g / relief_g) * 100.0, 1),
+                "over_1ip_g": None,
+                "over_1ip_pct": None,
+                "avg_ip": None,
+                "exact_statcast": True,
+            }
+
+    return start_usage, relief_usage
+
+
 def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
     cache_key = f"pitch_arsenal_{VERSION}_{mlbam_id}_{year}"
     cached, hit = cache_get(cache_key)
@@ -887,12 +1062,37 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
         total_lhh = 0
         total_rhh = 0
         so_deltas = []
+        game_innings = {}
+        game_start_guess = set()
+        game_first_pitch = {}
 
         if res.status_code == 200 and "pitch_type" in res.text[:2000]:
             reader = csv.DictReader(io.StringIO(res.text.lstrip("\ufeff")))
             ignore_codes = {"", "PO", "IN", "UN", "AB", "AS", "FA"}
 
             for r in reader:
+                gpk = str(r.get("game_pk") or "").strip()
+                inng_raw = r.get("inning")
+                if gpk and is_valid_val(inng_raw):
+                    try:
+                        inng_i = int(float(inng_raw))
+                        game_innings.setdefault(gpk, set()).add(inng_i)
+                        if inng_i == 1 and str(r.get("outs_when_up") or "").strip() in ("0", "0.0"):
+                            game_start_guess.add(gpk)
+                        ab_raw = r.get("at_bat_number")
+                        pn_raw = r.get("pitch_number")
+                        fld_raw = r.get("fld_score")
+                        bat_raw = r.get("bat_score")
+                        if is_valid_val(fld_raw) and is_valid_val(bat_raw):
+                            ab_i = int(float(ab_raw)) if is_valid_val(ab_raw) else 999
+                            pn_i = int(float(pn_raw)) if is_valid_val(pn_raw) else 999
+                            seq = (inng_i, ab_i, pn_i)
+                            prev = game_first_pitch.get(gpk)
+                            if prev is None or seq < prev[0]:
+                                game_first_pitch[gpk] = (seq, int(float(fld_raw)) - int(float(bat_raw)))
+                    except Exception:
+                        pass
+
                 pt = (r.get("pitch_type") or "").strip().upper()
                 if pt in ignore_codes:
                     continue
@@ -1021,12 +1221,17 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
                 "rhh_rv": int(round(st["rhh_delta"] * rv_sign)),
             })
 
+        game_entry_diff = {gpk: v[1] for gpk, v in game_first_pitch.items()}
+        start_usage, relief_usage = compute_pitcher_usage_summaries(mlbam_id, year, game_innings, game_start_guess, game_entry_diff)
+
         result = {
             "year": str(year),
             "p_throws": p_throws,
             "avg_label": "LHP AVG" if p_throws == "L" else "RHP AVG",
             "total_pitches": total_pitches,
             "pitches": pitches_list,
+            "start_usage": start_usage,
+            "relief_usage": relief_usage,
         }
         cache_set(cache_key, result)
         return result
@@ -1121,7 +1326,7 @@ def find_metric_pair(record: dict, exact_pr: list, exact_val: list, allow_unroun
 
 
 def fetch_savant_official_bars(mlbam_id: str, year: str, role: str):
-    cache_key = f"savant_bars_{VERSION}_{mlbam_id}_{year}_{role}"
+    cache_key = f"savant_bars_{FG_CACHE_VER}_{mlbam_id}_{year}_{role}"
     cached, hit = cache_get(cache_key)
     if hit:
         return cached

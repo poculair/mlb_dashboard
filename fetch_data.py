@@ -179,7 +179,7 @@ def _fetch_fangraphs_both_via_patchright(year: int, need_bat: bool = True, need_
             extra_keys = [
                 "BsR", "BaseRunning", "Def", "Defense", "Fielding", "Positional",
                 "ERA-", "Stuff+", "sp_stuff", "HR/9",
-                "GB%", "Pull%", "Z-Swing%", "Zone%", "G", "GS", "IP",
+                "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA", "Pitches", "TBF", "Zone%", "F-Strike%", "CStr%", "SwStr%", "C+SwStr%", "CSW%", "G", "GS", "IP",
             ]
 
             targets = []
@@ -285,7 +285,7 @@ def fetch_fangraphs_leaders(year: int, stats_type: str = "bat"):
     extra_keys = [
         "BsR", "BaseRunning", "Def", "Defense", "Fielding", "Positional",
         "ERA-", "Stuff+", "sp_stuff", "HR/9",
-        "GB%", "Pull%", "Z-Swing%", "Zone%", "G", "GS", "IP",
+        "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA", "Pitches", "TBF", "Zone%", "F-Strike%", "CStr%", "SwStr%", "C+SwStr%", "CSW%", "G", "GS", "IP",
     ]
 
     if not leaders_map:
@@ -339,6 +339,49 @@ def enrich_ops_plus_and_era_plus(fg_bat: dict, fg_pit: dict):
                     r["ERA+"] = int(round(100.0 * (lg_era / p_era)))
 
 
+def normalize_batter_ppa(fg_bat: dict):
+    """計算打者每打席用球數 P/PA (Pitches / PA)"""
+    if not fg_bat:
+        return
+    for r in fg_bat.values():
+        if r.get("P/PA") is not None and pd.notna(r.get("P/PA")):
+            continue
+        pitches = pd.to_numeric(r.get("Pitches"), errors="coerce")
+        pa = pd.to_numeric(r.get("PA"), errors="coerce")
+        if pd.notna(pitches) and pd.notna(pa) and pa > 0 and pitches > 0:
+            r["P/PA"] = round(float(pitches) / float(pa), 2)
+
+
+def normalize_pitcher_csw(fg_pit: dict):
+    """補齊投手 CSW%：FanGraphs Plate Discipline API 欄位名為 C+SwStr%，缺值時以 CStr% + SwStr% 計算"""
+    if not fg_pit:
+        return
+    for r in fg_pit.values():
+        if r.get("CSW%") is not None and pd.notna(r.get("CSW%")):
+            continue
+        csw = r.get("C+SwStr%")
+        if csw is not None and pd.notna(csw):
+            r["CSW%"] = float(csw)
+        else:
+            cstr = pd.to_numeric(r.get("CStr%"), errors="coerce")
+            swstr = pd.to_numeric(r.get("SwStr%"), errors="coerce")
+            if pd.notna(cstr) and pd.notna(swstr):
+                r["CSW%"] = float(cstr) + float(swstr)
+
+
+def normalize_pitcher_pbf(fg_pit: dict):
+    """計算投手每打席用球數 P/BF (Pitches / TBF)"""
+    if not fg_pit:
+        return
+    for r in fg_pit.values():
+        if r.get("P/BF") is not None and pd.notna(r.get("P/BF")):
+            continue
+        pitches = pd.to_numeric(r.get("Pitches"), errors="coerce")
+        tbf = pd.to_numeric(r.get("TBF"), errors="coerce")
+        if pd.notna(pitches) and pd.notna(tbf) and tbf > 0 and pitches > 0:
+            r["P/BF"] = round(float(pitches) / float(tbf), 2)
+
+
 def compute_league_percentiles(fg_map: dict, stats_type: str = "bat") -> dict:
     if not fg_map:
         return {}
@@ -347,13 +390,13 @@ def compute_league_percentiles(fg_map: dict, stats_type: str = "bat") -> dict:
         pool = df[pd.to_numeric(df["PA"], errors="coerce") >= 50].copy()
         higher_better = [
             "WAR", "OPS+", "wRC+", "wOBA", "ISO", "BABIP", "REAL_BSR", "REAL_DEF",
-            "GB%", "Pull%", "Z-Swing%",
+            "GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA",
         ]
         lower_better = []
     else:
         pool = df[pd.to_numeric(df["IP"], errors="coerce") >= 15].copy()
-        higher_better = ["WAR", "ERA+", "LOB%", "Stuff+", "Zone%"]
-        lower_better = ["FIP", "xFIP", "SIERA", "ERA-", "HR/9"]
+        higher_better = ["WAR", "ERA+", "LOB%", "Stuff+", "Zone%", "F-Strike%", "CStr%", "CSW%"]
+        lower_better = ["FIP", "xFIP", "SIERA", "ERA-", "HR/9", "P/BF"]
 
     if pool.empty:
         pool = df.copy()
@@ -798,6 +841,9 @@ def build_database():
                 yd_cached["est_bat"] = build_raw_percentile_fallback(raw_bat_cached, BATTER_METRICS)
                 with open(cache_path, "w", encoding="utf-8") as cf:
                     json.dump(clean_for_json(yd_cached), cf, ensure_ascii=False, separators=(",", ":"))
+            normalize_batter_ppa(yd_cached.get("fg_bat", {}))
+            normalize_pitcher_csw(yd_cached.get("fg_pit", {}))
+            normalize_pitcher_pbf(yd_cached.get("fg_pit", {}))
             yd_cached["fg_bat_pr"] = compute_league_percentiles(yd_cached.get("fg_bat", {}), "bat")
             yd_cached["fg_pit_pr"] = compute_league_percentiles(yd_cached.get("fg_pit", {}), "pit")
             yearly_data[yr] = yd_cached
@@ -858,6 +904,9 @@ def build_database():
             r["REAL_DEF"] = float(def_val) if def_val is not None else 0.0
 
         enrich_ops_plus_and_era_plus(fg_bat, fg_pit)
+        normalize_batter_ppa(fg_bat)
+        normalize_pitcher_csw(fg_pit)
+        normalize_pitcher_pbf(fg_pit)
         fg_bat_pr = compute_league_percentiles(fg_bat, "bat")
         fg_pit_pr = compute_league_percentiles(fg_pit, "pit")
 
@@ -997,14 +1046,17 @@ def build_database():
                     "BsR": bat_pr_map.get("REAL_BSR"),
                     "Def": bat_pr_map.get("REAL_DEF"),
                 }
-                for k in ("GB%", "Pull%", "Z-Swing%"):
+                for k in ("GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%"):
                     p_str = format_pct_str(fg_bat_row.get(k))
                     if p_str is not None:
                         bat_sim_raw[k] = p_str
+                ppa_val = fg_bat_row.get("P/PA")
+                if ppa_val is not None and pd.notna(ppa_val):
+                    bat_sim_raw["P/PA"] = f"{float(ppa_val):.2f}"
 
             bat_sim_pr = {
                 k: bat_pr_map.get(k)
-                for k in ("GB%", "Pull%", "Z-Swing%")
+                for k in ("GB%", "LD%", "FB%", "Pull%", "Cent%", "Oppo%", "O-Swing%", "Z-Swing%", "O-Contact%", "Z-Contact%", "P/PA")
                 if bat_pr_map.get(k) is not None
             }
 
@@ -1061,6 +1113,19 @@ def build_database():
                 pit_sim_pr["Arm Angle"] = raw_pit_row.get("arm_angle_pr")
             if raw_pit_row.get("arm_angle") is not None and pd.notna(raw_pit_row.get("arm_angle")):
                 pit_sim_raw["Arm Angle"] = f"{int(round(float(raw_pit_row['arm_angle'])))}°"
+
+            if fg_pit_row:
+                for pk in ("F-Strike%", "CStr%", "CSW%"):
+                    p_str = format_pct_str(fg_pit_row.get(pk))
+                    if p_str is not None:
+                        pit_sim_raw[pk] = p_str
+                    if pit_pr_map.get(pk) is not None:
+                        pit_sim_pr[pk] = pit_pr_map.get(pk)
+                pbf_val = fg_pit_row.get("P/BF")
+                if pbf_val is not None and pd.notna(pbf_val):
+                    pit_sim_raw["P/BF"] = f"{float(pbf_val):.2f}"
+                if pit_pr_map.get("P/BF") is not None:
+                    pit_sim_pr["P/BF"] = pit_pr_map.get("P/BF")
 
             yr_role = "batter" if has_bat else "pitcher"
             default_role = yr_role
