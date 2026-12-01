@@ -32,6 +32,15 @@
         rgba(191, 219, 254, 0.35) 8px
       );
     }
+    .hatched-bar-gray {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(148, 163, 184, 0.55),
+        rgba(148, 163, 184, 0.55) 4px,
+        rgba(203, 213, 225, 0.35) 4px,
+        rgba(203, 213, 225, 0.35) 8px
+      );
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   </style>
@@ -602,6 +611,8 @@
     let currentStartUsage = null;
     let currentReliefUsage = null;
     let currentUsageLoading = false;
+    let currentCountProfile = null;
+    let currentCountLoading = false;
     let selectedSeasonTeam = 'ALL';
     let currentSeasonTeams = [];
 
@@ -644,8 +655,11 @@
 
     // ==================== 風格輪廓標籤 (Arm Angle 採絕對角度，其餘採 5 段 PR) ====================
     const STYLE_LABELS = {
+      'Avg LA':    { vlow: ['極端滾球', 'Extreme GB'],       low: ['滾球傾向', 'Groundball'],     mid: ['均衡彈道', 'Balanced'],    high: ['飛球傾向', 'Flyball'],        vhigh: ['極端飛球', 'Extreme FB'] },
       'GB%':       { vlow: ['極少滾球', 'Very Low GB'],      low: ['低滾球型', 'Low GB'],         mid: ['均衡彈道', 'Balanced'],    high: ['滾球傾向', 'Groundball'],     vhigh: ['極端滾球', 'Extreme GB'] },
+      'Pull Air%': { vlow: ['極少拉飛', 'Very Low Pull Air'],low: ['廣角傾向', 'All-Fields'],     mid: ['均衡噴射', 'Balanced'],    high: ['拉打飛球', 'Pull Air'],       vhigh: ['極端拉飛', 'Extreme Pull Air'] },
       'Pull%':     { vlow: ['極少拉打', 'Very Low Pull'],    low: ['廣角傾向', 'All-Fields'],     mid: ['均衡噴射', 'Balanced'],    high: ['拉打傾向', 'Pull Heavy'],     vhigh: ['極端強拉', 'Extreme Pull'] },
+      'Swing%':    { vlow: ['極度耐心', 'Ultra Patient'],    low: ['耐心選球', 'Patient'],        mid: ['均衡出棒', 'Balanced'],    high: ['積極出棒', 'Aggressive'],     vhigh: ['極度積極', 'Hyper Aggressive'] },
       'Z-Swing%':  { vlow: ['極度耐心', 'Ultra Patient'],    low: ['耐心選球', 'Patient'],        mid: ['均衡出棒', 'Balanced'],    high: ['積極出棒', 'Aggressive'],     vhigh: ['極度積極', 'Hyper Aggressive'] },
       'Zone%':     { vlow: ['極端邊角', 'Extreme Nibbler'],  low: ['邊角引誘', 'Edge Nibbler'],   mid: ['均衡進壘', 'Balanced'],    high: ['積極進壘', 'Zone Attacker'],  vhigh: ['狂塞好球帶', 'Zone Pounder'] },
       'Arm Angle': { vlow: ['下勾/極低側投', 'Submarine'],   low: ['低肩/側投', 'Sidearm'],       mid: ['四分之三', '3/4 Slot'],    high: ['偏高壓', 'High 3/4'],         vhigh: ['高壓正投', 'Over-the-Top'] },
@@ -664,8 +678,8 @@
           return { text: t('高壓正投', 'Over-the-Top'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
         }
       }
-      if (metric === 'GB%' && pr !== null && pr !== undefined && simPr) {
-        const gPr = Number(pr);
+      if ((metric === 'GB%' || metric === 'Avg LA') && simPr && (metric === 'GB%' ? (pr !== null && pr !== undefined) : (simPr['GB%'] !== undefined && simPr['GB%'] !== null))) {
+        const gPr = Number(metric === 'GB%' ? pr : simPr['GB%']);
         const ldPr = simPr['LD%'] !== undefined && simPr['LD%'] !== null ? Number(simPr['LD%']) : null;
         const fbPr = simPr['FB%'] !== undefined && simPr['FB%'] !== null ? Number(simPr['FB%']) : null;
         if (gPr >= 90) return { text: t('極端滾球', 'Extreme GB'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
@@ -691,8 +705,8 @@
           return { text: t('均衡彈道', 'Balanced'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
         }
       }
-      if (metric === 'Pull%' && pr !== null && pr !== undefined && simPr) {
-        const pPr = Number(pr);
+      if ((metric === 'Pull%' || metric === 'Pull Air%') && simPr && (metric === 'Pull%' ? (pr !== null && pr !== undefined) : (simPr['Pull%'] !== undefined && simPr['Pull%'] !== null))) {
+        const pPr = Number(metric === 'Pull%' ? pr : simPr['Pull%']);
         const cPr = simPr['Cent%'] !== undefined && simPr['Cent%'] !== null ? Number(simPr['Cent%']) : null;
         const oPr = simPr['Oppo%'] !== undefined && simPr['Oppo%'] !== null ? Number(simPr['Oppo%']) : null;
         if (pPr >= 90) return { text: t('極端強拉', 'Extreme Pull'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
@@ -718,6 +732,25 @@
           return { text: t('均衡噴射', 'Balanced'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
         }
       }
+      if ((metric === 'Swing%' || metric === 'Z-Swing%') && simPr) {
+        const zPr = simPr['Z-Swing%'] !== undefined && simPr['Z-Swing%'] !== null ? Number(simPr['Z-Swing%']) : null;
+        const oPr = simPr['O-Swing%'] !== undefined && simPr['O-Swing%'] !== null ? Number(simPr['O-Swing%']) : null;
+        if (zPr !== null && oPr !== null) {
+          // simPr['O-Swing%'] 為反向計分：PR 越高代表越少追打壞球（選球紀律越佳）
+          if (zPr >= 65 && oPr >= 65) return { text: t('精選強攻', 'Selective'),      cls: 'bg-teal-50 text-teal-800 border-teal-300' };
+          if (zPr >= 65 && oPr <= 35) return { text: t('全面積極', 'Free Swinger'),   cls: 'bg-violet-100 text-violet-800 border-violet-300' };
+          if (zPr <= 35 && oPr >= 65) return { text: t('極度耐心', 'Ultra Patient'),  cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+          if (zPr <= 35 && oPr <= 35) return { text: t('被動追打', 'Passive Chaser'), cls: 'bg-amber-50 text-amber-800 border-amber-300' };
+          if (zPr >= 70)              return { text: t('好球帶積極', 'Zone Agg.'),    cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+          if (zPr <= 30)              return { text: t('耐心選球', 'Patient'),        cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          if (oPr <= 29)              return { text: t('壞球追打', 'Chase-Heavy'),    cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+          if (oPr >= 71)              return { text: t('選球紀律', 'Disciplined'),    cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          const swPr = (pr !== null && pr !== undefined) ? Number(pr) : null;
+          if (swPr !== null && swPr >= 80) return { text: t('積極出棒', 'Aggressive'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
+          if (swPr !== null && swPr <= 20) return { text: t('耐心選球', 'Patient'),    cls: 'bg-indigo-50 text-indigo-700 border-indigo-200' };
+          return { text: t('均衡出棒', 'Balanced'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+        }
+      }
       const cfg = STYLE_LABELS[metric];
       if (!cfg || pr === null || pr === undefined) return null;
       const n = Number(pr);
@@ -730,21 +763,70 @@
     }
 
     let styleAvgCache = {};
+    let swingDistCache = {};
 
     function parseStyleNum(valStr) {
       if (valStr === null || valStr === undefined || valStr === '-') return NaN;
       return parseFloat(String(valStr).replace(/[%°]/g, ''));
     }
 
+    function computeBatterSwingPct(simRaw) {
+      if (!simRaw) return NaN;
+      const z = parseStyleNum(simRaw['Zone%']);
+      const zSw = parseStyleNum(simRaw['Z-Swing%']);
+      const oSw = parseStyleNum(simRaw['O-Swing%']);
+      if (isNaN(z) || isNaN(zSw) || isNaN(oSw)) return NaN;
+      return (z / 100.0) * zSw + (1.0 - z / 100.0) * oSw;
+    }
+
+    function getBatterSwingDist(year) {
+      const yKey = String(year);
+      if (swingDistCache[yKey]) return swingDistCache[yKey];
+      const qualVals = [];
+      const allVals = [];
+      for (const p of Object.values(db.players)) {
+        const sObj = p.seasons?.[yKey];
+        if (!sObj || !playerHasRoleInYear(p, yKey, 'batter')) continue;
+        const m = getModeData(sObj, 'batter');
+        const sw = computeBatterSwingPct(m.sim_raw);
+        if (isNaN(sw)) continue;
+        allVals.push(sw);
+        const pa = Number(sObj.batting?.pa || 0);
+        const isQual = pa >= 50 || (pa === 0 && (m.savant_pr || []).some(i => i.pr !== null));
+        if (isQual) qualVals.push(sw);
+      }
+      const pool = qualVals.length >= 20 ? qualVals : allVals;
+      const avg = pool.length > 0 ? pool.reduce((a, b) => a + b, 0) / pool.length : NaN;
+      const dist = { pool, avg };
+      swingDistCache[yKey] = dist;
+      return dist;
+    }
+
+    function getBatterSwingPr(year, swingVal) {
+      if (isNaN(swingVal)) return null;
+      const { pool } = getBatterSwingDist(year);
+      if (!pool || pool.length === 0) return null;
+      let less = 0;
+      for (let i = 0; i < pool.length; i++) {
+        if (pool[i] < swingVal) less++;
+      }
+      const pct = Math.round((less / pool.length) * 98 + 1);
+      return Math.max(1, Math.min(99, pct));
+    }
+
     function getLeagueStyleAvg(year, role) {
       const cacheKey = `${year}_${role}`;
       if (styleAvgCache[cacheKey]) return styleAvgCache[cacheKey];
 
-      const keys = role === 'batter' ? ['GB%', 'LD%', 'FB%', 'Pull%', 'Cent%', 'Oppo%', 'O-Swing%', 'Z-Swing%', 'O-Contact%', 'Z-Contact%'] : ['Zone%', 'F-Strike%', 'CStr%', 'CSW%', 'Arm Angle'];
+      const keys = role === 'batter'
+        ? ['Avg LA', 'GB%', 'LD%', 'FB%', 'IFFB%', 'HR/FB', 'Pull Air%', 'Pull%', 'Cent%', 'Oppo%', 'Pull GB%', 'Oppo Air%', 'O-Swing%', 'Z-Swing%', 'O-Contact%', 'Z-Contact%', 'Zone%', 'P/PA', 'Swing Length', 'Bat Speed', 'Fast-Swing%', 'Blast%', 'Swords']
+        : ['Zone%', 'F-Strike%', 'CStr%', 'SwStr%', 'CSW%', 'Z-Contact%', 'Arm Angle', 'Rel Height', 'Rel Side', 'Extension', 'P/BF'];
       const qualSums = Object.fromEntries(keys.map(k => [k, 0]));
       const qualCnts = Object.fromEntries(keys.map(k => [k, 0]));
       const allSums = Object.fromEntries(keys.map(k => [k, 0]));
       const allCnts = Object.fromEntries(keys.map(k => [k, 0]));
+      let pbfSpQSum = 0, pbfSpQCnt = 0, pbfSpASum = 0, pbfSpACnt = 0;
+      let pbfRpQSum = 0, pbfRpQCnt = 0, pbfRpASum = 0, pbfRpACnt = 0;
 
       for (const p of Object.values(db.players)) {
         const sObj = p.seasons?.[String(year)];
@@ -753,9 +835,11 @@
         const raw = m.sim_raw;
         if (!raw) continue;
 
+        const pitIp = Number(sObj.pitching?.ip || 0);
+        const pitSub = sObj.pitching?.sub_role || null;
         const isQual = role === 'pitcher'
-          ? (Number(sObj.pitching?.ip || 0) >= 15 || (m.savant_pr || []).some(i => i.pr !== null))
-          : (m.savant_pr || []).some(i => i.pr !== null);
+          ? (pitIp >= 15 || (m.savant_pr || []).some(i => i.pr !== null))
+          : (Number(sObj.batting?.pa || 0) >= 150 || (m.savant_pr || []).some(i => i.label === 'xwOBA' && i.pr !== null));
 
         for (const k of keys) {
           const num = parseStyleNum(raw[k]);
@@ -768,12 +852,36 @@
             }
           }
         }
+
+        if (role === 'pitcher' && pitSub) {
+          const pbfNum = parseStyleNum(raw['P/BF']);
+          if (!isNaN(pbfNum)) {
+            if (pitSub === 'SP') {
+              pbfSpASum += pbfNum; pbfSpACnt += 1;
+              if (pitIp >= 30) { pbfSpQSum += pbfNum; pbfSpQCnt += 1; }
+            } else if (pitSub === 'RP') {
+              pbfRpASum += pbfNum; pbfRpACnt += 1;
+              if (pitIp >= 15) { pbfRpQSum += pbfNum; pbfRpQCnt += 1; }
+            }
+          }
+        }
       }
 
       const result = {};
       for (const k of keys) {
         if (qualCnts[k] >= 20) result[k] = qualSums[k] / qualCnts[k];
         else if (allCnts[k] > 0) result[k] = allSums[k] / allCnts[k];
+      }
+      if (role === 'pitcher') {
+        result['P/BF_SP'] = pbfSpQCnt >= 15 ? (pbfSpQSum / pbfSpQCnt) : (pbfSpACnt > 0 ? (pbfSpASum / pbfSpACnt) : result['P/BF']);
+        result['P/BF_RP'] = pbfRpQCnt >= 15 ? (pbfRpQSum / pbfRpQCnt) : (pbfRpACnt > 0 ? (pbfRpASum / pbfRpACnt) : result['P/BF']);
+      }
+      if (role === 'batter') {
+        const swDist = getBatterSwingDist(year);
+        if (!isNaN(swDist.avg)) result['Swing%'] = swDist.avg;
+        if (result['GB%'] !== undefined && result['FB%'] !== undefined && result['FB%'] > 0) {
+          result['GB/FB'] = result['GB%'] / result['FB%'];
+        }
       }
       styleAvgCache[cacheKey] = result;
       return result;
@@ -782,14 +890,48 @@
     function formatStyleDiffText(metric, valStr, lgAvg) {
       if (lgAvg === undefined || lgAvg === null || isNaN(lgAvg)) return '';
       const valNum = parseStyleNum(valStr);
-      const isDeg = metric === 'Arm Angle';
-      const avgText = isDeg ? `${Math.round(lgAvg)}°` : `${lgAvg.toFixed(1)}%`;
+      const isIntDeg = metric === 'Arm Angle';
+      const isDecDeg = metric === 'Avg LA';
+      const isMph = metric === 'Bat Speed';
+      const isFt2 = metric === 'Rel Height' || metric === 'Rel Side';
+      const isFt1 = metric === 'Swing Length' || metric === 'Extension';
+      const isDec2 = metric === 'P/PA' || metric === 'P/BF' || metric === 'GB/FB';
+      const isIntCnt = metric === 'Swords';
+
+      let avgText;
+      if (isIntDeg) avgText = `${Math.round(lgAvg)}°`;
+      else if (isDecDeg) avgText = `${lgAvg.toFixed(1)}°`;
+      else if (isMph) avgText = `${lgAvg.toFixed(1)} mph`;
+      else if (isFt2) avgText = `${lgAvg.toFixed(2)} ft`;
+      else if (isFt1) avgText = `${lgAvg.toFixed(1)} ft`;
+      else if (isDec2) avgText = `${lgAvg.toFixed(2)}`;
+      else if (isIntCnt) avgText = `${Math.round(lgAvg)}`;
+      else avgText = `${lgAvg.toFixed(1)}%`;
+
       const lgLbl = t('聯盟', 'Lg');
       if (isNaN(valNum)) return `${lgLbl} ${avgText}`;
       const diff = valNum - lgAvg;
       const sign = diff > 0 ? '+' : '';
-      const diffStr = isDeg ? `${sign}${Math.round(diff)}°` : `${sign}${diff.toFixed(1)}%`;
+      let diffStr;
+      if (isIntDeg) diffStr = `${sign}${Math.round(diff)}°`;
+      else if (isDecDeg) diffStr = `${sign}${diff.toFixed(1)}°`;
+      else if (isMph) diffStr = `${sign}${diff.toFixed(1)}`;
+      else if (isFt2 || isDec2) diffStr = `${sign}${diff.toFixed(2)}`;
+      else if (isFt1) diffStr = `${sign}${diff.toFixed(1)}`;
+      else if (isIntCnt) diffStr = `${sign}${Math.round(diff)}`;
+      else diffStr = `${sign}${diff.toFixed(1)}%`;
       return `${lgLbl} ${avgText} (${diffStr})`;
+    }
+
+    function formatCompactLgAvg(metric, lgAvg) {
+      if (lgAvg === undefined || lgAvg === null || isNaN(lgAvg)) return '';
+      const prefix = t('均', 'Lg ');
+      if (metric === 'Arm Angle') return `${prefix}${Math.round(lgAvg)}°`;
+      if (metric === 'Avg LA') return `${prefix}${lgAvg.toFixed(1)}°`;
+      if (metric === 'Bat Speed' || metric === 'Swing Length' || metric === 'Extension') return `${prefix}${lgAvg.toFixed(1)}`;
+      if (metric === 'Rel Height' || metric === 'Rel Side' || metric === 'P/PA' || metric === 'P/BF' || metric === 'GB/FB') return `${prefix}${lgAvg.toFixed(2)}`;
+      if (metric === 'Swords') return `${prefix}${Math.round(lgAvg)}`;
+      return `${prefix}${lgAvg.toFixed(1)}%`;
     }
 
     // ==================== 薪資等級評級 (依 AAV 或當季薪資切分純薪資層級) ====================
@@ -818,17 +960,18 @@
 
     // ==================== 相似球員演算法 (重構權重 + 排除球種零值灌水 + 動態缺項懲罰 + 完整型態強制 BsR/Def) ====================
     const BATTER_CORE_SAVANT = [
-      ['xwOBA', 1.6],
-      ['xBA', 1.0],
+      ['xwOBA', 2.4],
+      ['xBA', 0.9],
+      ['xSLG', 1.3],
       ['Barrel %', 0.9],
-      ['Avg Exit Velo', 0.5],
-      ['Hard-Hit %', 0.4],
-      ['Bat Speed', 0.8],
-      ['LA Sweet-Spot %', 0.8],
-      ['K %', 1.1],
-      ['Whiff %', 0.6],
-      ['BB %', 0.9],
-      ['Chase %', 0.7],
+      ['Avg Exit Velo', 0.7],
+      ['Hard-Hit %', 0.9],
+      ['Bat Speed', 0.7],
+      ['LA Sweet-Spot %', 0.7],
+      ['K %', 0.9],
+      ['Whiff %', 0.25],
+      ['BB %', 0.8],
+      ['Chase %', 0.25],
     ];
 
     const BATTER_CORE_SIM = [
@@ -967,11 +1110,26 @@
       }
       if (parts.length === 0) return '';
 
+      const simVals = sims.map(s => Number(s.similarity)).filter(v => !isNaN(v));
+      const avgSim = simVals.length > 0 ? Math.round(simVals.reduce((a, b) => a + b, 0) / simVals.length) : null;
+      const isLowSim = avgSim !== null && avgSim < 70;
+      const boxCls = isLowSim
+        ? 'bg-amber-50 border-amber-300 text-amber-900'
+        : 'bg-indigo-50 border-indigo-200 text-indigo-800';
+      const lblCls = isLowSim ? 'text-amber-600' : 'text-indigo-400';
+      const lowTag = isLowSim
+        ? `<span class="text-[10px] font-bold px-1 py-0 rounded bg-amber-200/70 text-amber-900">${t(`低似度 ${avgSim}%`, `Low Sim ${avgSim}%`)}</span>`
+        : '';
+      const tip = isLowSim
+        ? t(`平均相似度僅 ${avgSim}%（<70%），表示區間內少有同型打者，均值僅供粗略參考（可拉寬年份範圍）`, `Avg similarity is ${avgSim}% (<70%); few close comps in this range—try widening the year range`)
+        : t(`以上 ${sims.length} 位相似球員之實測數據平均值（均似度 ${avgSim ?? '-'}%），供評估底層工具基準`, `Average actual output of these ${sims.length} comps (Avg Sim ${avgSim ?? '-'}%)`);
+
       return `
-        <span class="inline-flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 text-indigo-800 rounded-md px-2 py-0.5 text-[11px] font-bold shadow-2xs whitespace-nowrap"
-              title="${t(`以上 ${sims.length} 位相似球員之實測數據平均值，供評估底層工具基準`, `Average actual output of these ${sims.length} comps`)}">
-          <span class="text-indigo-400 font-semibold">${t('群組均值', 'Comp Avg')}</span>
+        <span class="inline-flex items-center gap-1.5 border rounded-md px-2 py-0.5 text-[11px] font-bold shadow-2xs whitespace-nowrap ${boxCls}"
+              title="${tip}">
+          <span class="font-semibold ${lblCls}">${t('群組均值', 'Comp Avg')}</span>
           <span>${parts.join(' · ')}</span>
+          ${lowTag}
         </span>
       `;
     }
@@ -1067,6 +1225,11 @@
         ? Number(targetSeason.pitching?.ip || 0)
         : Number(targetSeason.batting?.pa || 0);
       const requireFullDefense = (role === 'batter' && simBatterMode === 'full');
+      const targetHasOfficialBatPr = role === 'batter' && (targetMode.savant_pr || []).some(
+        i => i.label === 'xwOBA' && i.pr !== null && i.pr !== undefined
+      );
+      // 主力打者（具官方 xwOBA PR 或 >=350 PA）嚴格僅比對官方 PR 主力；非全職/工具人打者開放比對校準後 est_pr 的 150+ PA 同量級打者
+      const allowCandEstPr = (role === 'pitcher') || (!targetHasOfficialBatPr && targetVol < 350);
 
       const minSavantOverlap = Math.min(7, targetSavantCount);
       const MISSING_PENALTY_D = 18;
@@ -1078,6 +1241,7 @@
 
         for (const [yr, sObj] of Object.entries(p.seasons)) {
           const yrNum = Number(yr);
+          if (yrNum === 2020 && !(simYearFrom === 2020 && simYearTo === 2020)) continue;
           if (simYearFrom !== null && yrNum < simYearFrom) continue;
           if (simYearTo !== null && yrNum > simYearTo) continue;
 
@@ -1099,8 +1263,7 @@
           }
 
           const cMode = getModeData(sObj, role);
-          // 打者比對池僅採官方 PR，避免小樣本邊緣人汙染主力基準；投手維持允許 est_pr
-          const cVec = extractSimilarityVector(cMode, role, role === 'pitcher');
+          const cVec = extractSimilarityVector(cMode, role, allowCandEstPr);
 
           // 完整型態強制要求比對對象具備 BsR 與 Def（若目標具備）
           if (requireFullDefense) {
@@ -1124,8 +1287,11 @@
               if (k.startsWith('s:')) savantOverlap++;
             } else {
               if (isMix && tv <= 3) continue;
-              // 動態缺項懲罰：以 PR 50 為基準，避免缺項在極端強項上佔便宜
-              const penD = isMix ? MISSING_PENALTY_D : Math.max(MISSING_PENALTY_D, Math.abs(tv - 50));
+              // 年代缺項分級處理：2023 前無 Bat Speed（有 EV/Barrel/xSLG 強代理）直接略過；2020 前無 Arm Angle（無強代理）改採固定溫和罰值 12
+              if (k === 's:Bat Speed' && yrNum < 2023) continue;
+              const penD = (k === 'x:Arm Angle' && yrNum < 2020)
+                ? 12
+                : (isMix ? MISSING_PENALTY_D : Math.max(MISSING_PENALTY_D, Math.abs(tv - 50)));
               sumSq += w * penD * penD;
               sumW += w;
             }
@@ -1477,7 +1643,8 @@
         if (!p.seasons) continue;
         for (const [yr, sObj] of Object.entries(p.seasons)) {
           const yrNum = Number(yr);
-          const inPool = yrNum >= scanPoolFrom && yrNum <= scanPoolTo;
+          const skip2020 = yrNum === 2020 && !(scanPoolFrom === 2020 && scanPoolTo === 2020);
+          const inPool = !skip2020 && yrNum >= scanPoolFrom && yrNum <= scanPoolTo;
           const isTarget = String(yr) === targetYear;
           if (!inPool && !isTarget) continue;
           if (!playerHasRoleInYear(p, yr, baseRole)) continue;
@@ -1503,6 +1670,7 @@
             id: String(p.mlbam_id),
             name: p.name,
             year: String(yr),
+            yrNum,
             arr,
             sCnt,
             metricVal,
@@ -1574,7 +1742,10 @@
               if (f < savantLen) overlap++;
             } else {
               if (isMix && tv <= 3) continue;
-              const penD = isMix ? MISSING_PENALTY_D : Math.max(MISSING_PENALTY_D, Math.abs(tv - 50));
+              if (sp.t === 's' && sp.k === 'Bat Speed' && c.yrNum < 2023) continue;
+              const penD = (sp.t === 'x' && sp.k === 'Arm Angle' && c.yrNum < 2020)
+                ? 12
+                : (isMix ? MISSING_PENALTY_D : Math.max(MISSING_PENALTY_D, Math.abs(tv - 50)));
               sumSq += sp.w * penD * penD;
               sumW += sp.w;
             }
@@ -2112,7 +2283,7 @@
       const merged = (baseList || []).map(localItem => {
         const offItem = officialMap.get(localItem.label);
         if (!offItem) {
-          if (!isPaQual && !['Fastball Velo', 'Fastball Spin', 'Extension', 'Bat Speed', 'Sprint Speed', 'Arm Strength', 'Range (OAA)'].includes(localItem.label)) {
+          if (!isPaQual && !['Fastball Velo', 'Fastball Spin', 'Extension', 'Bat Speed', 'Sprint Speed', 'Arm Strength', 'Range (OAA)', 'Framing', 'Blocking', 'Caught Stealing', 'Pop Time'].includes(localItem.label)) {
             return { ...localItem, pr: null };
           }
           return localItem;
@@ -2136,6 +2307,21 @@
           });
         }
       }
+
+      const canonicalOrder = role === 'pitcher'
+        ? [
+            'Pitching Run Value', 'Fastball Run Value', 'Breaking Run Value', 'Offspeed Run Value',
+            'xERA', 'xwOBA', 'xBA', 'Fastball Velo', 'Fastball Spin', 'Avg Exit Velo',
+            'Chase %', 'Whiff %', 'K %', 'BB %', 'Barrel %', 'Hard-Hit %', 'GB %', 'Extension'
+          ]
+        : [
+            'xwOBA', 'xBA', 'xSLG', 'Avg Exit Velo', 'Barrel %', 'Hard-Hit %',
+            'LA Sweet-Spot %', 'Bat Speed', 'Squared-Up %', 'Chase %', 'Whiff %',
+            'K %', 'BB %', 'Sprint Speed', 'Range (OAA)', 'Arm Strength', 'Framing', 'Blocking', 'Caught Stealing', 'Pop Time'
+          ];
+      const orderIdx = new Map(canonicalOrder.map((lbl, i) => [lbl, i]));
+      merged.sort((a, b) => (orderIdx.get(a.label) ?? 999) - (orderIdx.get(b.label) ?? 999));
+
       return merged;
     }
 
@@ -2401,6 +2587,7 @@
         if (!res.ok) throw new Error('尚未產生 mlb_data.json');
         db = await res.json();
         styleAvgCache = {};
+        swingDistCache = {};
 
         if (db.years && db.years.length > 0) {
           const yearOpts = db.years.map(y => `<option value="${y}">${currentLang === 'en' ? `${y} Season` : `${y} 球季`}</option>`).join('');
@@ -2707,7 +2894,7 @@
         return `<div class="text-left text-xs text-slate-300 font-mono">-</div>`;
       }
 
-      const hatchCls = pct >= 50 ? 'hatched-bar-red' : 'hatched-bar-blue';
+      const hatchCls = getHatchedBarClass(pct);
       return `
         <div class="flex items-center gap-1.5 sm:gap-2.5 w-full opacity-85">
           <div class="w-12 sm:w-16 text-left font-mono text-xs sm:text-sm shrink-0 ${winValCls}">${valStr}</div>
@@ -2749,7 +2936,7 @@
         return `<div class="text-right text-xs text-slate-300 font-mono">-</div>`;
       }
 
-      const hatchCls = pct >= 50 ? 'hatched-bar-red' : 'hatched-bar-blue';
+      const hatchCls = getHatchedBarClass(pct);
       return `
         <div class="flex items-center gap-1.5 sm:gap-2.5 w-full opacity-85">
           <div class="flex-1 relative h-5 flex items-center">
@@ -2855,11 +3042,18 @@
       }).join('');
       document.getElementById('cmpFgRows').innerHTML = fgRowsHtml;
 
+      const map1 = getMergedSavantMapForCompare(1);
+      const map2 = getMergedSavantMapForCompare(2);
+
+      const catcherKeys = ['Framing', 'Blocking', 'Caught Stealing', 'Pop Time']
+        .filter(lbl => map1.has(lbl) || map2.has(lbl));
+
       const savantKeys = compareRole === 'batter'
         ? [
             'xwOBA', 'xBA', 'xSLG', 'Avg Exit Velo', 'Barrel %', 'Hard-Hit %',
             'LA Sweet-Spot %', 'Bat Speed', 'Squared-Up %', 'Chase %', 'Whiff %',
-            'K %', 'BB %', 'Sprint Speed', 'Range (OAA)', 'Arm Strength'
+            'K %', 'BB %', 'Sprint Speed', 'Range (OAA)', 'Arm Strength',
+            ...catcherKeys
           ]
         : [
             'Pitching Run Value', 'Fastball Run Value', 'Breaking Run Value', 'Offspeed Run Value',
@@ -2867,14 +3061,11 @@
             'Chase %', 'Whiff %', 'K %', 'BB %', 'Barrel %', 'Hard-Hit %', 'GB %', 'Extension'
           ];
 
-      const map1 = getMergedSavantMapForCompare(1);
-      const map2 = getMergedSavantMapForCompare(2);
-
       const savantRowsHtml = savantKeys.map(label => {
         const d1 = map1.get(label) || { val: '-', pr: null, est_pr: 50 };
         const d2 = map2.get(label) || { val: '-', pr: null, est_pr: 50 };
         const lowerBetterSavant = compareRole === 'batter'
-          ? ['Chase %', 'Whiff %', 'K %'].includes(label)
+          ? ['Chase %', 'Whiff %', 'K %', 'Pop Time'].includes(label)
           : ['xERA', 'xwOBA', 'xBA', 'Avg Exit Velo', 'BB %', 'Barrel %', 'Hard-Hit %'].includes(label);
 
         const win = decideWinner(d1.val, d1.pr, d2.val, d2.pr, lowerBetterSavant);
@@ -2890,17 +3081,25 @@
       document.getElementById('cmpSavantRows').innerHTML = savantRowsHtml;
 
       const styleKeys = compareRole === 'batter'
-        ? ['GB%', 'Pull%', 'Z-Swing%']
+        ? ['GB%', 'Pull%', 'Swing%']
         : ['Zone%', 'Arm Angle'];
 
       const lgAvg1 = getLeagueStyleAvg(cmpState[1].year, compareRole);
       const lgAvg2 = getLeagueStyleAvg(cmpState[2].year, compareRole);
 
       const styleRowsHtml = styleKeys.map(k => {
-        const v1 = m1.sim_raw?.[k] ?? '-';
-        const v2 = m2.sim_raw?.[k] ?? '-';
-        const pr1 = m1.sim_pr?.[k] ?? null;
-        const pr2 = m2.sim_pr?.[k] ?? null;
+        let v1 = m1.sim_raw?.[k] ?? '-';
+        let v2 = m2.sim_raw?.[k] ?? '-';
+        let pr1 = m1.sim_pr?.[k] ?? null;
+        let pr2 = m2.sim_pr?.[k] ?? null;
+        if (k === 'Swing%') {
+          const sw1 = computeBatterSwingPct(m1.sim_raw);
+          const sw2 = computeBatterSwingPct(m2.sim_raw);
+          v1 = !isNaN(sw1) ? `${sw1.toFixed(1)}%` : '-';
+          v2 = !isNaN(sw2) ? `${sw2.toFixed(1)}%` : '-';
+          pr1 = !isNaN(sw1) ? getBatterSwingPr(cmpState[1].year, sw1) : null;
+          pr2 = !isNaN(sw2) ? getBatterSwingPr(cmpState[2].year, sw2) : null;
+        }
         return `
           <div class="grid grid-cols-12 items-center py-2.5 gap-y-1.5 gap-x-2 hover:bg-slate-50/80 transition">
             <div class="col-span-6 md:col-span-5">${buildNeutralStyleCellHtml(k, v1, pr1, lgAvg1[k], 'left', m1.sim_pr)}</div>
@@ -3241,7 +3440,23 @@
       return { text: t('耐投工作馬', 'Workhorse'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
     }
 
-    function buildStartUsageCardHtml(su, isLoading, simPr = null) {
+    function formatPbfDiffPair(pbfVal, lgPbf) {
+      const valNum = Number(pbfVal);
+      if (isNaN(valNum)) return { dispHtml: '-', tipSuffix: '' };
+      const valStr = valNum.toFixed(2);
+      if (lgPbf === undefined || lgPbf === null || isNaN(Number(lgPbf))) {
+        return { dispHtml: valStr, tipSuffix: '' };
+      }
+      const lgNum = Number(lgPbf);
+      const d = Math.round((valNum - lgNum) * 100) / 100;
+      const dStr = d > 0 ? `+${d.toFixed(2)}` : (d < 0 ? d.toFixed(2) : '0.00');
+      return {
+        dispHtml: `${valStr} <span class="text-[9px] text-slate-400">(${dStr})</span>`,
+        tipSuffix: ` (${t('均', 'Lg ')}${lgNum.toFixed(2)} · ${dStr})`,
+      };
+    }
+
+    function buildStartUsageCardHtml(su, isLoading, lgAvgMap = null) {
       if (isLoading) {
         return `
           <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-start gap-1.5">
@@ -3254,11 +3469,16 @@
       if (!su || !su.gs || su.ip_per_gs === null || su.ip_per_gs === undefined) return '';
 
       const tag = getStartIpGsTag(su.ip_per_gs);
+      const lgSpPbf = lgAvgMap?.['P/BF_SP'] ?? lgAvgMap?.['P/BF'];
+      const pbfFmt = (su.pitches_per_bf !== null && su.pitches_per_bf !== undefined)
+        ? formatPbfDiffPair(su.pitches_per_bf, lgSpPbf)
+        : null;
+
       const tooltipLines = [
         t(`場均先發局數：${Number(su.ip_per_gs).toFixed(2)} IP（僅計算先發場次）`, `IP/GS: ${Number(su.ip_per_gs).toFixed(2)} (starts only)`),
         (su.pitches_per_gs !== null && su.pitches_per_gs !== undefined) ? t(`場均用球：${Number(su.pitches_per_gs).toFixed(1)} 球`, `P/GS: ${Number(su.pitches_per_gs).toFixed(1)}`) : null,
         (su.bf_per_gs !== null && su.bf_per_gs !== undefined) ? t(`場均打者 (BF/GS)：${Number(su.bf_per_gs).toFixed(1)}`, `BF/GS: ${Number(su.bf_per_gs).toFixed(1)}`) : null,
-        (su.pitches_per_bf !== null && su.pitches_per_bf !== undefined) ? t(`每打席用球 (P/BF)：${Number(su.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`, `P/BF: ${Number(su.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`) : null,
+        pbfFmt ? t(`每打席用球 (P/BF)：${Number(su.pitches_per_bf).toFixed(2)}${pbfFmt.tipSuffix}`, `P/BF: ${Number(su.pitches_per_bf).toFixed(2)}${pbfFmt.tipSuffix}`) : null,
         (su.six_plus_pct !== null && su.six_plus_pct !== undefined) ? t(`投滿 6 局：${su.six_plus_g}/${su.gs} 場 (${Number(su.six_plus_pct).toFixed(1)}%)`, `6+ IP: ${su.six_plus_g}/${su.gs} (${Number(su.six_plus_pct).toFixed(1)}%)`) : null,
       ].filter(Boolean).join('&#10;');
 
@@ -3266,10 +3486,11 @@
         (su.bf_per_gs !== null && su.bf_per_gs !== undefined)
           ? { lbl: t('場均打者', 'BF/GS'), val: Number(su.bf_per_gs).toFixed(1) }
           : null,
-        (su.pitches_per_bf !== null && su.pitches_per_bf !== undefined)
+        pbfFmt
           ? {
               lbl: t('每打席用球', 'P/BF'),
-              val: `${Number(su.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`
+              val: pbfFmt.dispHtml,
+              tip: t(`SP 基準${pbfFmt.tipSuffix}`, `SP Avg${pbfFmt.tipSuffix}`),
             }
           : null,
         (su.six_plus_pct !== null && su.six_plus_pct !== undefined)
@@ -3279,7 +3500,7 @@
       const spDetailHtml = spDetailRows.length > 0 ? `
         <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
           ${spDetailRows.map(r => `
-            <div class="flex items-center justify-between gap-1 text-slate-600">
+            <div class="flex items-center justify-between gap-1 text-slate-600"${r.tip ? ` title="${r.tip}"` : ''}>
               <span class="font-bold whitespace-nowrap">${r.lbl}</span>
               <span class="font-mono text-slate-500 whitespace-nowrap">${r.val}</span>
             </div>
@@ -3352,23 +3573,34 @@
         subText = t('本季尚未進入第三輪', 'No 3rd TTO yet');
       }
 
+      const avgShort = t('均', 'Lg ');
+      const fmtTtoLg = (v) => v < 1.0 ? v.toFixed(3).slice(1) : v.toFixed(3);
+      const getTtoOpsCls = (opsVal, bfCnt, lgVal) => {
+        if (bfCnt < 15 || opsVal === null || opsVal === undefined || isNaN(Number(opsVal))) return 'text-slate-600';
+        const d = Number(opsVal) - lgVal;
+        if (d <= -0.050) return 'text-emerald-700 font-bold';
+        if (d >= 0.050) return 'text-rose-700 font-bold';
+        return 'text-slate-600';
+      };
+
+      // MLB 官方先發投手對戰打線輪次十年平均 OPS (2016-2025: 1st .713 / 2nd .747 / 3rd+ .780)
       const detailRows = [
-        { lbl: t('第一輪', '1st TTO'), val: `${tto.tto1?.ops_str || '-'} (${tto.tto1?.bf || 0} BF)` },
-        { lbl: t('第二輪', '2nd TTO'), val: `${tto.tto2?.ops_str || '-'} (${tto.tto2?.bf || 0} BF)` },
-        { lbl: t('第三輪+', '3rd+ TTO'), val: `${tto.tto3?.ops_str || '-'} (${bf3} BF)` },
+        { lbl: t('第一輪', '1st TTO'), bf: tto.tto1?.bf || 0, opsStr: tto.tto1?.ops_str || '-', opsNum: tto.tto1?.ops, lg: 0.713 },
+        { lbl: t('第二輪', '2nd TTO'), bf: tto.tto2?.bf || 0, opsStr: tto.tto2?.ops_str || '-', opsNum: tto.tto2?.ops, lg: 0.747 },
+        { lbl: t('第三輪+', '3rd+ TTO'), bf: bf3, opsStr: tto.tto3?.ops_str || '-', opsNum: tto.tto3?.ops, lg: 0.780 },
       ];
 
       const tooltipLines = [
-        t('先發場次對戰打線輪次被 OPS（依 Statcast 逐球計算）', 'Starter OPS allowed by Times Through Order'),
-        ...detailRows.map(r => `${r.lbl}: ${r.val}`),
+        t('先發場次對戰打線輪次被 OPS（對照 MLB 先發輪次均 OPS）', 'Starter OPS allowed by Times Through Order (vs MLB Starter Avg)'),
+        ...detailRows.map(r => `${r.lbl}: ${r.opsStr} (${avgShort}${fmtTtoLg(r.lg)} · ${r.bf} BF)`),
       ].join('&#10;');
 
       const detailHtml = `
         <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
           ${detailRows.map(r => `
-            <div class="flex items-center justify-between gap-1 text-slate-600">
-              <span class="font-bold whitespace-nowrap">${r.lbl}</span>
-              <span class="font-mono text-slate-500 whitespace-nowrap">${r.val}</span>
+            <div class="flex items-center justify-between gap-1 text-slate-600" title="${r.lbl}: ${r.opsStr} (${r.bf} BF · ${avgShort}${fmtTtoLg(r.lg)})">
+              <span class="font-bold whitespace-nowrap">${r.lbl} <span class="text-[9px] font-mono font-normal text-slate-400">${r.bf}BF</span></span>
+              <span class="font-mono whitespace-nowrap"><span class="${getTtoOpsCls(r.opsNum, r.bf, r.lg)}">${r.opsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtTtoLg(r.lg)})</span></span>
             </div>
           `).join('')}
         </div>
@@ -3401,7 +3633,7 @@
       return { text: t('長中繼型', 'Long Relief'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
     }
 
-    function buildReliefUsageCardHtml(ru, isLoading, simPr = null) {
+    function buildReliefUsageCardHtml(ru, isLoading, lgAvgMap = null) {
       if (isLoading) {
         return `
           <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-start gap-1.5">
@@ -3426,11 +3658,18 @@
       } else if (ru.avg_ip !== null && ru.avg_ip !== undefined) {
         subParts.push(`${t('場均', 'Avg')} ${Number(ru.avg_ip).toFixed(2)} IP`);
       }
+      const lgRpPbf = lgAvgMap?.['P/BF_RP'] ?? lgAvgMap?.['P/BF'];
+      const pbfFmt = (ru.pitches_per_bf !== null && ru.pitches_per_bf !== undefined)
+        ? formatPbfDiffPair(ru.pitches_per_bf, lgRpPbf)
+        : null;
+
       const tooltipLines = [
         t(`後援出賽：${ru.relief_g} 場（已排除先發）`, `Relief App: ${ru.relief_g} G (relief only)`),
         hasExact ? t(`跨局登場 (Up-and-Down)：${ru.up_and_down_g} 場 (${Number(ru.up_and_down_pct).toFixed(1)}%)`, `Up-and-Down: ${ru.up_and_down_g} G (${Number(ru.up_and_down_pct).toFixed(1)}%)`) : null,
         (ru.over_1ip_pct !== null && ru.over_1ip_pct !== undefined) ? t(`單場 ≥ 1.1 IP (4+ Outs)：${ru.over_1ip_g} 場 (${Number(ru.over_1ip_pct).toFixed(1)}%)`, `≥ 1.1 IP (4+ Outs): ${ru.over_1ip_g} G (${Number(ru.over_1ip_pct).toFixed(1)}%)`) : null,
         (ru.avg_ip !== null && ru.avg_ip !== undefined) ? t(`後援場均局數：${Number(ru.avg_ip).toFixed(2)} IP`, `Relief IP/G: ${Number(ru.avg_ip).toFixed(2)} IP`) : null,
+        (ru.avg_pitches !== null && ru.avg_pitches !== undefined) ? t(`場均用球：${Number(ru.avg_pitches).toFixed(1)} 球`, `P/G: ${Number(ru.avg_pitches).toFixed(1)}`) : null,
+        pbfFmt ? t(`每打席用球 (P/BF)：${Number(ru.pitches_per_bf).toFixed(2)}${pbfFmt.tipSuffix}`, `P/BF: ${Number(ru.pitches_per_bf).toFixed(2)}${pbfFmt.tipSuffix}`) : null,
       ].filter(Boolean).join('&#10;');
 
       const gUnit = t('場', 'G');
@@ -3441,17 +3680,18 @@
         (ru.avg_pitches !== null && ru.avg_pitches !== undefined)
           ? { lbl: t('場均用球', 'P/G'), val: Number(ru.avg_pitches).toFixed(1) }
           : null,
-        (ru.pitches_per_bf !== null && ru.pitches_per_bf !== undefined)
+        pbfFmt
           ? {
               lbl: t('每打席用球', 'P/BF'),
-              val: `${Number(ru.pitches_per_bf).toFixed(2)}${simPr?.['P/BF'] !== undefined && simPr?.['P/BF'] !== null ? ` (PR ${simPr['P/BF']})` : ''}`
+              val: pbfFmt.dispHtml,
+              tip: t(`RP 基準${pbfFmt.tipSuffix}`, `RP Avg${pbfFmt.tipSuffix}`),
             }
           : null,
       ].filter(Boolean);
       const rpDetailHtml = rpDetailRows.length > 0 ? `
         <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
           ${rpDetailRows.map(r => `
-            <div class="flex items-center justify-between gap-1 text-slate-600">
+            <div class="flex items-center justify-between gap-1 text-slate-600"${r.tip ? ` title="${r.tip}"` : ''}>
               <span class="font-bold whitespace-nowrap">${r.lbl}</span>
               <span class="font-mono text-slate-500 whitespace-nowrap">${r.val}</span>
             </div>
@@ -3515,26 +3755,54 @@
       if (fmtLeadDiff !== '-') subParts.push(`${t('領先', 'Lead')} ${fmtLeadDiff}`);
       if (fmtTrailDiff !== '-') subParts.push(`${t('落後', 'Trail')} ${fmtTrailDiff}`);
 
+      const hasContextRows = (ru.close_pct !== null && ru.close_pct !== undefined) || (ru.late_pct !== null && ru.late_pct !== undefined);
       const tooltipLines = [
         t(`後援有比分紀錄場次：${ru.scored_g} 場（依登板第一球分差計算）`, `Scored Relief App: ${ru.scored_g} G (at entry pitch)`),
         t(`平手/領先登板：${ru.tied_lead_g} 場 (${pct.toFixed(1)}%) · 均分差 ${fmtLeadDiff}`, `Tied/Lead: ${ru.tied_lead_g} G (${pct.toFixed(1)}%) · Avg ${fmtLeadDiff}`),
         (ru.trailing_g !== null && ru.trailing_g !== undefined)
           ? t(`落後登板：${ru.trailing_g} 場 (${Number(ru.trailing_pct).toFixed(1)}%) · 均分差 ${fmtTrailDiff}`, `Trailing: ${ru.trailing_g} G (${Number(ru.trailing_pct).toFixed(1)}%) · Avg ${fmtTrailDiff}`)
           : null,
+        (ru.close_pct !== null && ru.close_pct !== undefined)
+          ? t(`緊繃分差 (±2)：${Number(ru.close_pct).toFixed(1)}% (${ru.close_g} 場)`, `Close (±2): ${Number(ru.close_pct).toFixed(1)}% (${ru.close_g}G)`)
+          : null,
+        (ru.late_pct !== null && ru.late_pct !== undefined)
+          ? t(`後段登板 (7局+)：${Number(ru.late_pct).toFixed(1)}% (${ru.late_g} 場)`, `7th+ Inn: ${Number(ru.late_pct).toFixed(1)}% (${ru.late_g}G)`)
+          : null,
+        (ru.avg_entry_inning !== null && ru.avg_entry_inning !== undefined)
+          ? t(`平均登板局數：第 ${Number(ru.avg_entry_inning).toFixed(1)} 局`, `Avg Entry: Inn ${Number(ru.avg_entry_inning).toFixed(1)}`)
+          : null,
+        (ru.mid_inning_pct !== null && ru.mid_inning_pct !== undefined)
+          ? t(`局中拆彈：${Number(ru.mid_inning_pct).toFixed(1)}% (${ru.mid_inning_g} 場)`, `Mid-Inning: ${Number(ru.mid_inning_pct).toFixed(1)}% (${ru.mid_inning_g}G)`)
+          : null,
       ].filter(Boolean).join('&#10;');
 
-      const detailRows = [
-        {
-          lbl: t('平手/領先', 'Tied/Lead'),
-          val: `${ru.tied_lead_g}${gUnit} (${pct.toFixed(1)}%) · ${fmtLeadDiff}`
-        },
-        (ru.trailing_g !== null && ru.trailing_g !== undefined)
-          ? {
-              lbl: t('落後登板', 'Trailing'),
-              val: `${ru.trailing_g}${gUnit} (${Number(ru.trailing_pct).toFixed(1)}%) · ${fmtTrailDiff}`
-            }
-          : null,
-      ].filter(Boolean);
+      const detailRows = hasContextRows
+        ? [
+            (ru.close_pct !== null && ru.close_pct !== undefined)
+              ? { lbl: t('緊繃分差 (±2)', 'Close (±2)'), val: `${Number(ru.close_pct).toFixed(1)}% (${ru.close_g}${gUnit})` }
+              : null,
+            (ru.late_pct !== null && ru.late_pct !== undefined)
+              ? { lbl: t('後段登板 (7局+)', '7th+ Inn'), val: `${Number(ru.late_pct).toFixed(1)}% (${ru.late_g}${gUnit})` }
+              : null,
+            (ru.avg_entry_inning !== null && ru.avg_entry_inning !== undefined)
+              ? { lbl: t('平均登板局數', 'Avg Entry'), val: t(`第 ${Number(ru.avg_entry_inning).toFixed(1)} 局`, `Inn ${Number(ru.avg_entry_inning).toFixed(1)}`) }
+              : null,
+            (ru.mid_inning_pct !== null && ru.mid_inning_pct !== undefined)
+              ? { lbl: t('局中拆彈', 'Mid-Inning'), val: `${Number(ru.mid_inning_pct).toFixed(1)}% (${ru.mid_inning_g}${gUnit})` }
+              : null,
+          ].filter(Boolean)
+        : [
+            {
+              lbl: t('平手/領先', 'Tied/Lead'),
+              val: `${ru.tied_lead_g}${gUnit} (${pct.toFixed(1)}%) · ${fmtLeadDiff}`
+            },
+            (ru.trailing_g !== null && ru.trailing_g !== undefined)
+              ? {
+                  lbl: t('落後登板', 'Trailing'),
+                  val: `${ru.trailing_g}${gUnit} (${Number(ru.trailing_pct).toFixed(1)}%) · ${fmtTrailDiff}`
+                }
+              : null,
+          ].filter(Boolean);
 
       const detailHtml = `
         <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
@@ -3567,19 +3835,497 @@
       `;
     }
 
-    function renderStyleProfile(simRaw, simPr, role, reliefUsage = currentReliefUsage, usageLoading = currentUsageLoading, startUsage = currentStartUsage) {
+    function getCountProfileTag(cp, role) {
+      if (!cp) return null;
+
+      const ops2kNum = (cp.two_strike_ops !== null && cp.two_strike_ops !== undefined) ? Number(cp.two_strike_ops) : NaN;
+      const has2kOps = !isNaN(ops2kNum) && (cp.two_strike_end_pa || 0) >= 8;
+      const ops2kDiff = has2kOps ? Math.round((ops2kNum - 0.515) * 1000) / 1000 : 0;
+      const twoKNum = Number(cp.two_strike_pct);
+      const twoKDiff = !isNaN(twoKNum) ? Math.round((twoKNum - 51.0) * 10) / 10 : 0;
+      const b3Num = Number(cp.three_ball_pct);
+      const b3Diff = !isNaN(b3Num) ? Math.round((b3Num - 22.0) * 10) / 10 : 0;
+
+      const EMERALD_STRONG = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      const EMERALD_SOFT   = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      const INDIGO_SOFT    = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+      const AMBER_SOFT     = 'bg-amber-50 text-amber-800 border-amber-300';
+      const ROSE_SOFT      = 'bg-rose-50 text-rose-700 border-rose-200';
+      const SLATE_NEU      = 'bg-slate-100 text-slate-600 border-slate-200';
+
+      if (role === 'batter') {
+        const bh = Number(cp.behind_pct);
+        if (isNaN(bh)) return null;
+        // 方案 A 打者 MLB 聯盟基準：劣勢 (0-1/0-2/1-2/2-2) 均 51.0%，越低越佳
+        const bhDiff = Math.round((bh - 51.0) * 10) / 10;
+        const everBhNum = Number(cp.ever_behind_pct);
+        const everBhDiff = !isNaN(everBhNum) ? Math.round((everBhNum - 70.0) * 10) / 10 : 0;
+
+        if (bhDiff <= -3.5 && ((has2kOps && ops2kDiff >= 0.040) || b3Diff >= 3.5)) {
+          return {
+            text: t('全方位球數掌控', 'Elite Count Mastery'),
+            desc: t('極少落入劣勢球數，且在深球數或兩好球下仍具備高威脅反擊力', 'Rarely falls behind and stays dangerous in 2-strike or 3-ball counts'),
+            cls: EMERALD_STRONG,
+          };
+        }
+        if (bhDiff <= -2.5 && twoKDiff <= -4.5) {
+          return {
+            text: t('積極早攻型', 'Early-Count Attacker'),
+            desc: t('擅長在好球數或淺球數積極出棒解決打席，極少被逼入兩好球', 'Attacks early in favorable counts and rarely lets PAs reach two strikes'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (bhDiff <= -4.5) {
+          return {
+            text: t('極少陷劣勢', 'Rarely Behind'),
+            desc: t('整體球數處境大幅優於聯盟平均，常在領先球數下掌握攻擊主動權', 'Spends far less time behind in the count than league average'),
+            cls: EMERALD_STRONG,
+          };
+        }
+        if (bhDiff > -3.5 && b3Diff >= 3.5 && (!has2kOps || ops2kDiff >= -0.025)) {
+          return {
+            text: t('深球數纏鬥型', 'Deep-Count Grinder'),
+            desc: t('選球耐心且善於把打席磨進三壞球深球數，兩好球後亦能維持穩定纏鬥', 'Works deep 3-ball counts frequently while holding steady with two strikes'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (bhDiff > -3.5 && bhDiff < 4.0 && has2kOps && ops2kDiff >= 0.040) {
+          return {
+            text: t('兩好球反擊強', '2-Strike Resilient'),
+            desc: t('整體球數分布接近聯盟平均，但兩好球後的擊球品質與長打反擊力優於平均', 'Average overall count distribution, but produces above-average OPS in 2-strike counts'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (bhDiff >= 3.5 && has2kOps && ops2kDiff >= 0.040) {
+          return {
+            text: t('劣勢具抗壓', 'Behind · 2K Tough'),
+            desc: t('較常落入球數劣勢，但兩好球後的抗壓與纏鬥輸出優於聯盟平均', 'Frequently falls behind, yet fights back effectively once down two strikes'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if ((bhDiff >= 4.0 || twoKDiff >= 6.0) && has2kOps && ops2kDiff <= -0.040) {
+          return {
+            text: t('被動陷兩好球', 'Passive · 2K Vulnerable'),
+            desc: t('頻繁落入兩好球或球數劣勢，且兩好球後的攻擊火力明顯偏弱', 'Frequently buried in 2-strike/behind counts with weak 2-strike production'),
+            cls: ROSE_SOFT,
+          };
+        }
+        if (bhDiff >= 4.5) {
+          return {
+            text: t('常陷球數劣勢', 'Behind-Heavy'),
+            desc: t('打席中長期處於球數劣勢，被迫在被動情況下應對投手決勝球', 'Spends an unusually high share of pitches behind in the count'),
+            cls: ROSE_SOFT,
+          };
+        }
+        if (bhDiff >= 2.5) {
+          return {
+            text: t('球數略居劣勢', 'Slightly Behind'),
+            desc: t('落入劣勢球數的比例略高於聯盟平均，球數掌控稍嫌被動', 'Slightly higher share of behind counts than league average'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (has2kOps && ops2kDiff <= -0.040) {
+          return {
+            text: t('兩好球偏弱', '2-Strike Vulnerable'),
+            desc: t('球數分布尚屬均衡，但兩好球後的打擊產出明顯低於聯盟平均', 'Balanced overall count distribution, but production drops below league average with two strikes'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (twoKDiff <= -3.0) {
+          return {
+            text: t('早攻少兩好球', 'Low 2-Strike Rate'),
+            desc: t('傾向在淺球數積極出棒，較少被投手逼入兩好球被動局面', 'Swings early in counts and reaches two strikes less often than average'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (twoKDiff >= 3.0) {
+          return {
+            text: t('常陷兩好球', 'High 2-Strike Rate'),
+            desc: t('整體球數與兩好球產出貼近平均，但打席偏常進入兩好球考驗', 'Overall count leverage is near average, but frequently battles in 2-strike counts'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (everBhDiff <= -3.0) {
+          return {
+            text: t('少陷球數劣勢', 'Rarely Falls Behind'),
+            desc: t('打席前段不易陷入球數落後，整體打擊節奏相對從容', 'Avoids falling behind early in counts more effectively than average'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (everBhDiff >= 3.0) {
+          return {
+            text: t('開局易陷劣勢', 'Often Falls Behind'),
+            desc: t('打席前段較常先陷入落後球數，後續多需靠選球或纏鬥修正', 'Falls behind early in PAs more often than league average'),
+            cls: AMBER_SOFT,
+          };
+        }
+        return {
+          text: t('全維度均衡', 'Truly Balanced'),
+          desc: t('球數分布、兩好球比例與兩好球打擊表現皆貼近聯盟平均水準', 'Count distribution, 2-strike rate, and 2-strike OPS all align with league average'),
+          cls: SLATE_NEU,
+        };
+      } else {
+        const ah = Number(cp.ahead_pct);
+        if (isNaN(ah)) return null;
+        // 方案 A 投手 MLB 聯盟基準：優勢 (0-1/0-2/1-2/2-2) 均 51.0%，越高越佳
+        const advDiff = Math.round((ah - 51.0) * 10) / 10;
+        const gotAheadNum = Number(cp.ever_ahead_pct);
+        const gotAheadDiff = !isNaN(gotAheadNum) ? Math.round((gotAheadNum - 70.0) * 10) / 10 : 0;
+        const t2Num = Number(cp.two_two_pct);
+        const t2Diff = !isNaN(t2Num) ? Math.round((t2Num - 23.0) * 10) / 10 : 0;
+
+        if (advDiff >= 4.0 && ((has2kOps && ops2kDiff <= -0.040) || twoKDiff >= 5.0)) {
+          return {
+            text: t('全面球數壓制', 'Elite Control'),
+            desc: t('逐球優勢比例與兩好球終結能力雙雙頂尖，全面主導打席節奏', 'Dominates both per-pitch count leverage and 2-strike finishing'),
+            cls: EMERALD_STRONG,
+          };
+        }
+        if (advDiff >= 3.5 && has2kOps && ops2kDiff >= 0.040) {
+          return {
+            text: t('占優但欠決勝', 'Ahead · Soft 2K'),
+            desc: t('搶好球能力佳、常取得球數領先，但兩好球後缺乏具壓制力的決勝球', 'Gets ahead in counts often, but allows elevated damage in 2-strike counts'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (advDiff >= 3.5) {
+          return {
+            text: t('球數占優', 'Count Dominant'),
+            desc: t('高比例投球處於投手優勢球數，持續壓迫打者出棒空間', 'Throws a high share of pitches in pitcher-favorable counts'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (advDiff > -3.5 && gotAheadDiff >= 4.0 && twoKDiff >= 6.0 && (!has2kOps || ops2kDiff <= -0.035)) {
+          return {
+            text: t('深球數終結型', 'Deep-Count Finisher'),
+            desc: t('雖多在深球數（如 2-2）纏鬥使單球優勢%貼近平均，但高頻率搶占領先並逼入兩好球強力收尾', 'Works deep counts (keeping per-pitch Adv% near avg), yet gets ahead and finishes batters at an elite rate'),
+            cls: (has2kOps && ops2kDiff <= -0.080) ? EMERALD_STRONG : EMERALD_SOFT,
+          };
+        }
+        if (advDiff > -3.5 && ((twoKDiff >= 6.0 && (!has2kOps || ops2kDiff <= 0.025)) || (has2kOps && ops2kDiff <= -0.080 && twoKDiff >= 2.0))) {
+          return {
+            text: t('兩好球殺手', '2-Strike Killer'),
+            desc: t('前段球數分布接近聯盟平均，但一旦逼入兩好球便具備極強三振與壓制力', 'Average early-count distribution, but lethal once the count reaches two strikes'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (advDiff > -3.5 && twoKDiff <= -6.0 && b3Diff <= 1.0) {
+          return {
+            text: t('速戰速決型', 'Pitch-to-Contact'),
+            desc: t('少見兩好球對決也極少投到三壞球，傾向在淺球數誘導打者擊球出局', 'Rarely reaches 2-strike or 3-ball counts, inducing early contact'),
+            cls: INDIGO_SOFT,
+          };
+        }
+        if (advDiff > -3.5 && (b3Diff >= 3.5 || t2Diff >= 4.0) && (!has2kOps || ops2kDiff > -0.040)) {
+          return {
+            text: t('深球數高耗球', 'Deep-Count Grinder'),
+            desc: t('頻繁陷入三壞球或滿球數拉鋸，用球數偏高且缺乏一擊必殺的收尾效率', 'Frequently labors into 3-ball or 2-2 counts without dominant putaway results'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (advDiff <= -3.5 && has2kOps && ops2kDiff <= -0.060) {
+          return {
+            text: t('劣勢靠決勝球', 'Behind · 2K Bailout'),
+            desc: t('控球開局常落後，但憑藉頂尖兩好球決勝武器仍能化解危機', 'Often falls behind in counts, but bails himself out with dominant 2-strike stuff'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (advDiff <= -5.0 || (advDiff <= -3.5 && b3Diff >= 3.5)) {
+          return {
+            text: t('常陷球數劣勢', 'Behind-Heavy'),
+            desc: t('大量投球處於球數落後，被迫把球塞進好球帶而承受高額長打風險', 'Throws a heavy share of pitches behind in the count, inviting hitter damage'),
+            cls: ROSE_SOFT,
+          };
+        }
+        if (advDiff <= -2.5) {
+          return {
+            text: t('球數略居劣勢', 'Slightly Behind'),
+            desc: t('取得球數優勢的比例略低於聯盟平均，開局搶好球節奏稍慢', 'Slightly lower share of pitcher-advantage counts than league average'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (twoKDiff >= 3.0 && has2kOps && ops2kDiff >= 0.040) {
+          return {
+            text: t('能逼但欠決勝', 'Reaches 2K · Soft Finish'),
+            desc: t('能穩定將打者逼入兩好球，但缺乏具壓制力的決勝球導致兩好球被 OPS 偏高', 'Consistently gets to two strikes, but lacks a putaway pitch and allows elevated 2-strike OPS'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (has2kOps && ops2kDiff >= 0.040) {
+          return {
+            text: t('兩好球偏軟', '2-Strike Vulnerable'),
+            desc: t('整體球數分布尚屬均衡，但兩好球後的收尾壓制力明顯偏弱', 'Balanced overall count distribution, but allows elevated damage in 2-strike counts'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (has2kOps && ops2kDiff <= -0.040) {
+          return {
+            text: t('兩好球壓制佳', 'Strong 2K Finish'),
+            desc: t('整體球數分布接近聯盟平均，但兩好球後的收尾壓制力優於平均', 'Balanced overall count distribution, with above-average 2-strike finishing'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (gotAheadDiff <= -3.0) {
+          return {
+            text: t('開局搶優偏慢', 'Slow to Get Ahead'),
+            desc: t('打席前段搶下領先球數的比例偏低，雖能靠中後段球數拉回，開局仍偏被動', 'Gets ahead early less often than average before working back into counts'),
+            cls: AMBER_SOFT,
+          };
+        }
+        if (gotAheadDiff >= 3.0 && twoKDiff >= 3.0) {
+          return {
+            text: t('穩健搶優型', 'Steady Control'),
+            desc: t('開局搶好球與逼入兩好球頻率皆優於平均，能穩定掌握打席節奏', 'Gets ahead early and reaches two strikes at an above-average clip'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (gotAheadDiff >= 3.0) {
+          return {
+            text: t('開局搶優佳', 'Strong Early Strikes'),
+            desc: t('打席前段能穩定搶下球數領先，整體球數掌控穩健', 'Consistently gets ahead early in plate appearances'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (twoKDiff >= 3.0) {
+          return {
+            text: t('擅逼兩好球', 'High 2-Strike Rate'),
+            desc: t('逐球優勢與兩好球壓制貼近平均，但能高頻率將打者逼入兩好球', 'Overall leverage is near average, while consistently pushing batters to two strikes'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        if (twoKDiff <= -3.0) {
+          return {
+            text: t('淺球數解決', 'Early-Contact Profile'),
+            desc: t('較少進入兩好球對決，多在淺球數製造擊球解決打席', 'Reaches two strikes less often than average, inducing earlier contact'),
+            cls: INDIGO_SOFT,
+          };
+        }
+        return {
+          text: t('全維度均衡', 'Truly Balanced'),
+          desc: t('逐球優勢比例、搶占領先率、兩好球製造與壓制力皆貼近聯盟平均', 'Per-pitch leverage, got-ahead rate, and 2-strike metrics all sit near league average'),
+          cls: SLATE_NEU,
+        };
+      }
+    }
+
+    function buildCountProfileCardHtml(cp, isLoading, role) {
+      const titleText = role === 'batter'
+        ? t('球數處境 (Count Profile)', 'Count Profile')
+        : t('球數掌控 (Count Control)', 'Count Control');
+
+      if (isLoading) {
+        return `
+          <div class="col-span-full bg-slate-50/90 rounded-lg p-3 border border-slate-200/80 flex flex-col gap-2 text-left">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs text-slate-500 font-bold">${titleText}</span>
+              <span class="text-[10px] text-slate-400 font-semibold">${t('逐球計算中...', 'Loading pitch counts...')}</span>
+            </div>
+            <div class="h-2.5 w-full rounded-full bg-slate-200 animate-pulse"></div>
+          </div>
+        `;
+      }
+
+      if (!cp || !cp.non_zero_pitches || !cp.total_pa) return '';
+
+      const isBat = role === 'batter';
+      const tag = getCountProfileTag(cp, role);
+      const ahPct = Number(cp.ahead_pct || 0);
+      const evPct = Number(cp.even_pct || 0);
+      const bhPct = Number(cp.behind_pct || 0);
+
+      const lgAh = isBat ? 30 : 51;
+      const lgBh = isBat ? 51 : 30;
+      const avgShort = t('均', 'Lg ');
+
+      const getDirCls = (val, avg, thresh, higherGood, baseCls = 'text-slate-600') => {
+        if (val === null || val === undefined || isNaN(val)) return baseCls;
+        const diff = Math.round((val - avg) * 1000) / 1000;
+        if (Math.abs(diff) < thresh) return baseCls;
+        const isGood = higherGood ? diff > 0 : diff < 0;
+        return isGood ? 'text-emerald-700 font-bold' : 'text-rose-700 font-bold';
+      };
+
+      const getNeutralCls = (val, avg, thresh) => {
+        if (val === null || val === undefined || isNaN(val)) return 'text-slate-500';
+        const diff = val - avg;
+        if (diff >= thresh) return 'text-violet-700 font-bold';
+        if (diff <= -thresh) return 'text-indigo-700 font-bold';
+        return 'text-slate-600';
+      };
+
+      const key1Num = isBat ? Number(cp.ever_behind_pct) : Number(cp.ever_ahead_pct);
+      const key1Lbl = isBat ? t('曾陷劣勢', 'Fell Behind') : t('曾佔優勢', 'Got Ahead');
+      const key1Val = `${key1Num.toFixed(1)}%`;
+      const key1Cls = getDirCls(key1Num, 70.0, 3.0, !isBat, 'text-slate-800');
+
+      const key2Num = Number(cp.two_strike_pct);
+      const key2Lbl = isBat ? t('兩好球率', '2-Strike %') : t('逼入兩好球', '2-Strike %');
+      const key2Val = `${key2Num.toFixed(1)}%`;
+      const key2Cls = getDirCls(key2Num, 51.0, 3.0, !isBat, 'text-slate-800');
+
+      const key3Num = cp.two_strike_ops !== null && cp.two_strike_ops !== undefined ? Number(cp.two_strike_ops) : NaN;
+      const key3Lbl = isBat ? t('兩好球 OPS', '2K OPS') : t('兩好球被 OPS', '2K OPS');
+      const key3Val = cp.two_strike_ops_str || '-';
+      const key3Cls = ((cp.two_strike_end_pa || 0) >= 8)
+        ? getDirCls(key3Num, 0.515, 0.040, isBat, 'text-slate-800')
+        : 'text-slate-800';
+
+      const z2Num = Number(cp.zero_two_pct);
+      const t2Num = Number(cp.two_two_pct);
+      const b3Num = Number(cp.three_ball_pct);
+      const hasFpPct = cp.first_pitch_end_pct !== undefined && cp.first_pitch_end_pct !== null;
+      const fpNum = hasFpPct ? Number(cp.first_pitch_end_pct) : NaN;
+      const fpEndPctStr = hasFpPct ? `${fpNum.toFixed(1)}%` : '-';
+
+      const z2Cls = getDirCls(z2Num, 21.0, 2.5, !isBat, 'text-slate-600');
+      const t2Cls = getNeutralCls(t2Num, 23.0, 3.0);
+      const b3Cls = getDirCls(b3Num, 22.0, 2.5, isBat, 'text-slate-600');
+      const fpCls = getNeutralCls(fpNum, 11.0, 2.5);
+
+      const parseOpsVal = (s) => (s && s !== '-') ? parseFloat(s) : NaN;
+      const ahEndPa = cp.ahead_end_pa || 0;
+      const evEndPa = cp.even_end_pa || 0;
+      const bhEndPa = cp.behind_end_pa || 0;
+      const fpEndPa = cp.first_pitch_end_pa || 0;
+
+      const ahOpsStr = cp.ahead_ops_str || '-';
+      const evOpsStr = cp.even_ops_str || '-';
+      const bhOpsStr = cp.behind_ops_str || '-';
+      const fpOpsStr = cp.first_pitch_ops_str || '-';
+
+      // 依結束球數組別對照 MLB 聯盟平均 OPS（0-0 與打者領先組因無三振且含保送，基準較高）
+      const lgAhOps = isBat ? 1.110 : 0.490;
+      const lgEvOps = 0.830;
+      const lgBhOps = isBat ? 0.490 : 1.110;
+      const lgFpOps = 0.910;
+      const fmtLgOps = (v) => v < 1.0 ? v.toFixed(3).slice(1) : v.toFixed(3);
+
+      const getOpsCls = (opsStr, paCnt, lgVal, thresh) => {
+        if (paCnt < 10) return 'text-slate-600';
+        return getDirCls(parseOpsVal(opsStr), lgVal, thresh, isBat, 'text-slate-600');
+      };
+
+      const ahOpsCls = getOpsCls(ahOpsStr, ahEndPa, lgAhOps, isBat ? 0.080 : 0.050);
+      const evOpsCls = getOpsCls(evOpsStr, evEndPa, lgEvOps, 0.060);
+      const bhOpsCls = getOpsCls(bhOpsStr, bhEndPa, lgBhOps, isBat ? 0.050 : 0.080);
+      const fpOpsCls = getOpsCls(fpOpsStr, fpEndPa, lgFpOps, 0.080);
+
+      const defNote = isBat
+        ? t('非 0-0 逐球 · 優勢: 1-0/2-0/3-0/2-1/3-1 (均30%) · 中性: 1-1/3-2 (均19%) · 劣勢: 0-1/0-2/1-2/2-2 (均51%)', 'Non 0-0 pitches · Adv: 1-0/2-0/3-0/2-1/3-1 (Lg 30%) · Neu: 1-1/3-2 (Lg 19%) · Disadv: 0-1/0-2/1-2/2-2 (Lg 51%)')
+        : t('非 0-0 逐球 · 優勢: 0-1/0-2/1-2/2-2 (均51%) · 中性: 1-1/3-2 (均19%) · 劣勢: 1-0/2-0/3-0/2-1/3-1 (均30%)', 'Non 0-0 pitches · Adv: 0-1/0-2/1-2/2-2 (Lg 51%) · Neu: 1-1/3-2 (Lg 19%) · Disadv: 1-0/2-0/3-0/2-1/3-1 (Lg 30%)');
+
+      const tooltipLines = [
+        `${titleText} (${cp.total_pitches} P / ${cp.total_pa} PA)`,
+        tag?.desc ? `${t('型態診斷', 'Profile')}: ${tag.desc}` : null,
+        `${t('優勢', 'Adv')} ${ahPct.toFixed(1)}% (${avgShort}${lgAh}%) · ${t('中性', 'Neu')} ${evPct.toFixed(1)}% (${avgShort}19%) · ${t('劣勢', 'Disadv')} ${bhPct.toFixed(1)}% (${avgShort}${lgBh}%)`,
+        `${key1Lbl}: ${key1Val} (${avgShort}70%) · ${key2Lbl}: ${key2Val} (${avgShort}51%) · ${key3Lbl}: ${key3Val} (${avgShort}.515)`,
+        `${t('優勢/中性/劣勢/首球 OPS', 'Adv/Neu/Disadv/0-0 OPS')}: ${ahOpsStr}(${avgShort}${fmtLgOps(lgAhOps)}) · ${evOpsStr}(${avgShort}${fmtLgOps(lgEvOps)}) · ${bhOpsStr}(${avgShort}${fmtLgOps(lgBhOps)}) · ${fpOpsStr}(${avgShort}${fmtLgOps(lgFpOps)})`,
+        defNote,
+      ].filter(Boolean).join('&#10;');
+
+      return `
+        <div class="col-span-full bg-slate-50/90 rounded-lg p-3 border border-slate-200/80 flex flex-col gap-2 text-left cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none" title="${tooltipLines}" onclick="this.querySelector('[data-style-detail]')?.classList.toggle('hidden')">
+          <div class="flex flex-wrap items-center justify-between gap-1.5">
+            <div class="text-xs text-slate-600 font-extrabold flex items-center gap-1">
+              <span>${titleText}</span>
+              <span class="text-[9px] text-slate-400 font-normal">▾</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${tag ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${tag.cls}">${tag.text}</span>` : ''}
+              <span class="text-[10px] font-mono text-slate-400 font-semibold whitespace-nowrap">${Number(cp.total_pitches).toLocaleString()} P</span>
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[10px] font-bold gap-1">
+              <span class="text-emerald-700 whitespace-nowrap">${t('優勢', 'Adv')} ${ahPct.toFixed(1)}% <span class="text-[9px] font-normal text-slate-400">(${avgShort}${lgAh}%)</span></span>
+              <span class="text-slate-500 whitespace-nowrap">${t('中性', 'Neu')} ${evPct.toFixed(1)}%</span>
+              <span class="text-rose-700 whitespace-nowrap">${t('劣勢', 'Disadv')} ${bhPct.toFixed(1)}% <span class="text-[9px] font-normal text-slate-400">(${avgShort}${lgBh}%)</span></span>
+            </div>
+            <div class="w-full h-2.5 rounded-full overflow-hidden flex bg-slate-200">
+              <div class="bg-emerald-500 h-full" style="width: ${ahPct}%;"></div>
+              <div class="bg-slate-300 h-full" style="width: ${evPct}%;"></div>
+              <div class="bg-rose-400 h-full" style="width: ${bhPct}%;"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-0.5 text-center">
+            <div class="bg-white rounded border border-slate-200/70 py-1 px-1">
+              <div class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${key1Lbl}</div>
+              <div class="text-xs sm:text-sm font-black font-mono ${key1Cls}">${key1Val}</div>
+              <div class="text-[9px] text-slate-400 font-medium whitespace-nowrap">${avgShort}70%</div>
+            </div>
+            <div class="bg-white rounded border border-slate-200/70 py-1 px-1">
+              <div class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${key2Lbl}</div>
+              <div class="text-xs sm:text-sm font-black font-mono ${key2Cls}">${key2Val}</div>
+              <div class="text-[9px] text-slate-400 font-medium whitespace-nowrap">${avgShort}51%</div>
+            </div>
+            <div class="bg-white rounded border border-slate-200/70 py-1 px-1">
+              <div class="text-[10px] font-bold text-slate-400 whitespace-nowrap">${key3Lbl}</div>
+              <div class="text-xs sm:text-sm font-black font-mono ${key3Cls}">${key3Val}</div>
+              <div class="text-[9px] text-slate-400 font-medium whitespace-nowrap">${avgShort}.515</div>
+            </div>
+          </div>
+
+          <div data-style-detail class="hidden w-full mt-0.5 pt-2 border-t border-slate-200/80 text-[10px] space-y-2">
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1">
+              <div class="flex items-center justify-between gap-1 text-slate-600">
+                <span class="font-bold whitespace-nowrap">${t('0-2 球數率', '0-2 Rate')}</span>
+                <span class="font-mono whitespace-nowrap"><span class="${z2Cls}">${z2Num.toFixed(1)}%</span> <span class="text-[9px] text-slate-400">(${avgShort}21%)</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600" title="${t('優勢球數結束打席', 'PAs ending in Adv counts')}: ${ahEndPa} PA · ${avgShort}${fmtLgOps(lgAhOps)}">
+                <span class="font-bold whitespace-nowrap">${t('優勢 OPS', 'Adv OPS')} <span class="text-[9px] font-mono font-normal text-slate-400">${ahEndPa}PA</span></span>
+                <span class="font-mono whitespace-nowrap"><span class="${ahOpsCls}">${ahOpsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtLgOps(lgAhOps)})</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600">
+                <span class="font-bold whitespace-nowrap">${t('2-2 球數率', '2-2 Rate')}</span>
+                <span class="font-mono whitespace-nowrap"><span class="${t2Cls}">${t2Num.toFixed(1)}%</span> <span class="text-[9px] text-slate-400">(${avgShort}23%)</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600" title="${t('中性球數結束打席', 'PAs ending in Neutral counts')}: ${evEndPa} PA · ${avgShort}${fmtLgOps(lgEvOps)}">
+                <span class="font-bold whitespace-nowrap">${t('中性 OPS', 'Neu OPS')} <span class="text-[9px] font-mono font-normal text-slate-400">${evEndPa}PA</span></span>
+                <span class="font-mono whitespace-nowrap"><span class="${evOpsCls}">${evOpsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtLgOps(lgEvOps)})</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600">
+                <span class="font-bold whitespace-nowrap">${t('三壞球率', '3-Ball Rate')}</span>
+                <span class="font-mono whitespace-nowrap"><span class="${b3Cls}">${b3Num.toFixed(1)}%</span> <span class="text-[9px] text-slate-400">(${avgShort}22%)</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600" title="${t('劣勢球數結束打席', 'PAs ending in Disadv counts')}: ${bhEndPa} PA · ${avgShort}${fmtLgOps(lgBhOps)}">
+                <span class="font-bold whitespace-nowrap">${t('劣勢 OPS', 'Disadv OPS')} <span class="text-[9px] font-mono font-normal text-slate-400">${bhEndPa}PA</span></span>
+                <span class="font-mono whitespace-nowrap"><span class="${bhOpsCls}">${bhOpsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtLgOps(lgBhOps)})</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600">
+                <span class="font-bold whitespace-nowrap">${t('首球結束率', '0-0 End %')}</span>
+                <span class="font-mono whitespace-nowrap"><span class="${fpCls}">${fpEndPctStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}11%)</span></span>
+              </div>
+              <div class="flex items-center justify-between gap-1 text-slate-600" title="${t('首球 0-0 結束打席', 'PAs ending on 0-0')}: ${fpEndPa} PA · ${avgShort}${fmtLgOps(lgFpOps)}">
+                <span class="font-bold whitespace-nowrap">${t('首球 OPS', '0-0 OPS')} <span class="text-[9px] font-mono font-normal text-slate-400">${fpEndPa}PA</span></span>
+                <span class="font-mono whitespace-nowrap"><span class="${fpOpsCls}">${fpOpsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtLgOps(lgFpOps)})</span></span>
+              </div>
+            </div>
+            ${tag?.desc ? `<div class="text-[10px] text-slate-600 bg-white/80 border border-slate-200/70 rounded px-2 py-1 leading-snug font-medium">💡 ${tag.desc}</div>` : ''}
+            <div class="text-[9px] text-slate-400 leading-snug">${defNote}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStyleProfile(simRaw, simPr, role, reliefUsage = currentReliefUsage, usageLoading = currentUsageLoading, startUsage = currentStartUsage, countProfile = currentCountProfile, countLoading = currentCountLoading) {
       const sec = document.getElementById('styleProfileSection');
       const grid = document.getElementById('styleProfileGrid');
       const hasBatSwingLen = role === 'batter' && ((simRaw && simRaw['Swing Length'] !== undefined) || (simPr && simPr['Swing Length'] !== undefined));
+      const batSwingNum = role === 'batter' ? computeBatterSwingPct(simRaw) : NaN;
+      const batBattedKey = (simRaw && simRaw['Avg LA'] !== undefined) ? 'Avg LA' : 'GB%';
+      const batSprayKey = (simRaw && simRaw['Pull Air%'] !== undefined) ? 'Pull Air%' : 'Pull%';
+      const batDisciplineKey = !isNaN(batSwingNum) ? 'Swing%' : 'Z-Swing%';
       const keys = role === 'batter'
-        ? (hasBatSwingLen ? ['GB%', 'Pull%', 'Z-Swing%', 'Swing Length'] : ['GB%', 'Pull%', 'Z-Swing%'])
+        ? (hasBatSwingLen ? [batBattedKey, batSprayKey, batDisciplineKey, 'Swing Length'] : [batBattedKey, batSprayKey, batDisciplineKey])
         : ['Zone%', 'Arm Angle'];
 
-      const validItems = keys.filter(k => (simRaw && simRaw[k] !== undefined) || (simPr && simPr[k] !== undefined));
+      const validItems = keys.filter(k => k === 'Swing%' ? !isNaN(batSwingNum) : ((simRaw && simRaw[k] !== undefined) || (simPr && simPr[k] !== undefined)));
       const showSpCard = role === 'pitcher' && pitcherSubType === 'SP' && (usageLoading || (startUsage && startUsage.gs > 0));
       const showRpCard = role === 'pitcher' && pitcherSubType === 'RP' && (usageLoading || (reliefUsage && reliefUsage.relief_g > 0));
 
-      if (validItems.length === 0 && !showSpCard && !showRpCard) {
+      if (validItems.length === 0 && !showSpCard && !showRpCard && !countLoading && !countProfile) {
         sec.classList.add('hidden');
         return;
       }
@@ -3595,8 +4341,8 @@
           : 'grid grid-cols-2 gap-2.5 text-center');
 
       const baseCards = keys.map(k => {
-        const val = simRaw?.[k] ?? '-';
-        const pr = simPr?.[k];
+        const val = k === 'Swing%' ? `${batSwingNum.toFixed(1)}%` : (simRaw?.[k] ?? '-');
+        const pr = k === 'Swing%' ? getBatterSwingPr(currentYear, batSwingNum) : simPr?.[k];
         const tag = getStyleTag(k, pr, val, simPr);
         const diffText = formatStyleDiffText(k, val, lgAvgMap[k]);
 
@@ -3604,101 +4350,157 @@
         let subText = diffText;
         let titleAttr = '';
 
-        if (k === 'GB%' && simRaw?.['LD%'] && simRaw?.['FB%']) {
+        if ((k === 'Avg LA' || k === 'GB%') && simRaw?.['GB%'] && simRaw?.['LD%'] && simRaw?.['FB%']) {
+          const gbVal = simRaw['GB%'];
           const ldVal = simRaw['LD%'];
           const fbVal = simRaw['FB%'];
-          const laVal = simRaw?.['Avg LA'];
-          const laPr = simPr?.['Avg LA'];
-          if (laVal) {
-            subText = (laPr !== undefined && laPr !== null)
-              ? `${t('均仰角', 'Avg LA')} ${laVal} (PR ${laPr})`
-              : `${t('均仰角', 'Avg LA')} ${laVal}`;
+          const gbNum = parseStyleNum(gbVal);
+          const fbNum = parseStyleNum(fbVal);
+          const lgMainCompact = formatCompactLgAvg(k, lgAvgMap[k]);
+          let gbFbTip = null;
+          if (!isNaN(gbNum) && !isNaN(fbNum) && fbNum > 0) {
+            const gbFbStr = (gbNum / fbNum).toFixed(2);
+            const lgGbFbCompact = formatCompactLgAvg('GB/FB', lgAvgMap['GB/FB']);
+            const gbFbDiff = formatStyleDiffText('GB/FB', gbFbStr, lgAvgMap['GB/FB']);
+            const gbFbTxt = lgGbFbCompact ? `GB/FB ${gbFbStr} (${lgGbFbCompact})` : `GB/FB ${gbFbStr}`;
+            subText = lgMainCompact ? `${lgMainCompact} · ${gbFbTxt}` : gbFbTxt;
+            gbFbTip = `GB/FB ${gbFbStr}${gbFbDiff ? ` (${gbFbDiff})` : ''}`;
+          } else if (diffText) {
+            subText = diffText;
           } else {
             subText = `${t('平飛', 'LD')} ${ldVal} · ${t('飛球', 'FB')} ${fbVal}`;
           }
+          const iffbVal = simRaw?.['IFFB%'];
+          const hrfbVal = simRaw?.['HR/FB'];
+          const extraBatted = [
+            iffbVal ? { lbl: t('內野飛球', 'IFFB%'), val: iffbVal, pr: simPr?.['IFFB%'], lgText: formatCompactLgAvg('IFFB%', lgAvgMap['IFFB%']), diff: formatStyleDiffText('IFFB%', iffbVal, lgAvgMap['IFFB%']) } : null,
+            hrfbVal ? { lbl: t('飛球全壘打', 'HR/FB'), val: hrfbVal, pr: simPr?.['HR/FB'], lgText: formatCompactLgAvg('HR/FB', lgAvgMap['HR/FB']), diff: formatStyleDiffText('HR/FB', hrfbVal, lgAvgMap['HR/FB']) } : null,
+          ].filter(Boolean);
           breakdownRows = [
-            { lbl: t('滾球', 'GB'), val, pr, diff: diffText },
-            { lbl: t('平飛', 'LD'), val: ldVal, pr: simPr?.['LD%'], diff: formatStyleDiffText('LD%', ldVal, lgAvgMap['LD%']) },
-            { lbl: t('飛球', 'FB'), val: fbVal, pr: simPr?.['FB%'], diff: formatStyleDiffText('FB%', fbVal, lgAvgMap['FB%']) },
+            { lbl: t('滾球', 'GB'), val: gbVal, pr: simPr?.['GB%'], lgText: formatCompactLgAvg('GB%', lgAvgMap['GB%']), diff: formatStyleDiffText('GB%', gbVal, lgAvgMap['GB%']) },
+            { lbl: t('平飛', 'LD'), val: ldVal, pr: simPr?.['LD%'], lgText: formatCompactLgAvg('LD%', lgAvgMap['LD%']), diff: formatStyleDiffText('LD%', ldVal, lgAvgMap['LD%']) },
+            { lbl: t('飛球', 'FB'), val: fbVal, pr: simPr?.['FB%'], lgText: formatCompactLgAvg('FB%', lgAvgMap['FB%']), diff: formatStyleDiffText('FB%', fbVal, lgAvgMap['FB%']), sepAfter: extraBatted.length > 0 },
+            ...extraBatted,
           ];
-          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
-        } else if (k === 'Pull%' && simRaw?.['Cent%'] && simRaw?.['Oppo%']) {
+          const tipHead = [
+            k === 'Avg LA' ? `${t('均仰角', 'Avg LA')} ${val} (PR ${pr ?? '-'}${diffText ? ' · ' + diffText : ''})` : null,
+            gbFbTip,
+          ].filter(Boolean);
+          titleAttr = `title="${[...tipHead, ...breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`)].join('&#10;')}"`;
+        } else if ((k === 'Pull Air%' || k === 'Pull%') && simRaw?.['Pull%'] && simRaw?.['Cent%'] && simRaw?.['Oppo%']) {
+          const pullVal = simRaw['Pull%'];
           const centVal = simRaw['Cent%'];
           const oppoVal = simRaw['Oppo%'];
-          const paVal = simRaw?.['Pull Air%'];
-          const paPr = simPr?.['Pull Air%'];
-          if (paVal) {
-            subText = (paPr !== undefined && paPr !== null)
-              ? `${t('拉打飛球', 'Pull Air')} ${paVal} (PR ${paPr})`
-              : `${t('拉打飛球', 'Pull Air')} ${paVal}`;
+          if (k === 'Pull Air%') {
+            subText = diffText || `${t('拉打', 'Pull')} ${pullVal} · ${t('反方向', 'Oppo')} ${oppoVal}`;
           } else {
-            subText = `${t('中路', 'Cent')} ${centVal} · ${t('反方向', 'Oppo')} ${oppoVal}`;
+            subText = diffText || `${t('中路', 'Cent')} ${centVal} · ${t('反方向', 'Oppo')} ${oppoVal}`;
           }
+          const pullGbVal = simRaw?.['Pull GB%'];
+          const oppoAirVal = simRaw?.['Oppo Air%'];
+          const extraSpray = [
+            pullGbVal ? { lbl: t('拉打滾地', 'Pull GB%'), val: pullGbVal, pr: simPr?.['Pull GB%'], lgText: formatCompactLgAvg('Pull GB%', lgAvgMap['Pull GB%']), diff: formatStyleDiffText('Pull GB%', pullGbVal, lgAvgMap['Pull GB%']) } : null,
+            oppoAirVal ? { lbl: t('反方向飛球', 'Oppo Air%'), val: oppoAirVal, pr: simPr?.['Oppo Air%'], lgText: formatCompactLgAvg('Oppo Air%', lgAvgMap['Oppo Air%']), diff: formatStyleDiffText('Oppo Air%', oppoAirVal, lgAvgMap['Oppo Air%']) } : null,
+          ].filter(Boolean);
           breakdownRows = [
-            { lbl: t('拉打', 'Pull'), val, pr, diff: diffText },
-            { lbl: t('中路', 'Cent'), val: centVal, pr: simPr?.['Cent%'], diff: formatStyleDiffText('Cent%', centVal, lgAvgMap['Cent%']) },
-            { lbl: t('反方向', 'Oppo'), val: oppoVal, pr: simPr?.['Oppo%'], diff: formatStyleDiffText('Oppo%', oppoVal, lgAvgMap['Oppo%']) },
+            { lbl: t('拉打', 'Pull'), val: pullVal, pr: simPr?.['Pull%'], lgText: formatCompactLgAvg('Pull%', lgAvgMap['Pull%']), diff: formatStyleDiffText('Pull%', pullVal, lgAvgMap['Pull%']) },
+            { lbl: t('中路', 'Cent'), val: centVal, pr: simPr?.['Cent%'], lgText: formatCompactLgAvg('Cent%', lgAvgMap['Cent%']), diff: formatStyleDiffText('Cent%', centVal, lgAvgMap['Cent%']) },
+            { lbl: t('反方向', 'Oppo'), val: oppoVal, pr: simPr?.['Oppo%'], lgText: formatCompactLgAvg('Oppo%', lgAvgMap['Oppo%']), diff: formatStyleDiffText('Oppo%', oppoVal, lgAvgMap['Oppo%']), sepAfter: extraSpray.length > 0 },
+            ...extraSpray,
           ];
-          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
-        } else if (k === 'Z-Swing%' && (simRaw?.['O-Swing%'] || simRaw?.['Z-Contact%'] || simRaw?.['O-Contact%'] || simRaw?.['P/PA'])) {
+          const tipHead = k === 'Pull Air%' ? [`${t('拉打飛球', 'Pull Air%')} ${val} (PR ${pr ?? '-'}${diffText ? ' · ' + diffText : ''})`] : [];
+          titleAttr = `title="${[...tipHead, ...breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`)].join('&#10;')}"`;
+        } else if ((k === 'Swing%' || k === 'Z-Swing%') && (simRaw?.['Z-Swing%'] || simRaw?.['O-Swing%'] || simRaw?.['Z-Contact%'] || simRaw?.['O-Contact%'] || simRaw?.['P/PA'])) {
+          const zSwVal = simRaw?.['Z-Swing%'] ?? '-';
+          const zSwPr = simPr?.['Z-Swing%'];
           const oSwVal = simRaw?.['O-Swing%'] ?? '-';
           const zConVal = simRaw?.['Z-Contact%'] ?? '-';
           const oConVal = simRaw?.['O-Contact%'] ?? '-';
           const ppaVal = simRaw?.['P/PA'];
           const ppaPr = simPr?.['P/PA'];
+          const lgSwCompact = formatCompactLgAvg(k, lgAvgMap[k]);
+          let ppaTip = null;
           if (ppaVal) {
-            subText = (ppaPr !== undefined && ppaPr !== null)
-              ? `${ppaVal} P/PA (PR ${ppaPr})`
-              : `${ppaVal} P/PA`;
+            const lgPpaNum = lgAvgMap['P/PA'];
+            const ppaValNum = parseStyleNum(ppaVal);
+            const ppaDiff = formatStyleDiffText('P/PA', ppaVal, lgPpaNum);
+            let ppaDiffStr = '';
+            if (!isNaN(ppaValNum) && lgPpaNum !== undefined && lgPpaNum !== null && !isNaN(Number(lgPpaNum))) {
+              const d = Math.round((ppaValNum - Number(lgPpaNum)) * 100) / 100;
+              ppaDiffStr = d > 0 ? `+${d.toFixed(2)}` : (d < 0 ? d.toFixed(2) : '0.00');
+            }
+            const ppaTxt = ppaDiffStr
+              ? `${ppaVal} P/PA (${ppaDiffStr})`
+              : ((ppaPr !== undefined && ppaPr !== null) ? `${ppaVal} P/PA (PR ${ppaPr})` : `${ppaVal} P/PA`);
+            subText = lgSwCompact ? `${lgSwCompact} · ${ppaTxt}` : ppaTxt;
+            ppaTip = `P/PA ${ppaVal} (PR ${ppaPr ?? '-'}${ppaDiff ? ' · ' + ppaDiff : ''})`;
           } else {
-            subText = zConVal !== '-' ? `${t('好球帶擊球 Z-Con', 'Z-Contact')} ${zConVal}` : (oSwVal !== '-' ? `${t('壞球追打 O-Swing', 'O-Swing')} ${oSwVal}` : diffText);
+            subText = diffText || (zConVal !== '-' ? `${t('好球帶擊球 Z-Con', 'Z-Contact')} ${zConVal}` : (oSwVal !== '-' ? `${t('壞球追打 O-Swing', 'O-Swing')} ${oSwVal}` : ''));
           }
+          const batZoneVal = simRaw?.['Zone%'];
           breakdownRows = [
-            { lbl: t('好球帶出棒', 'Z-Swing'), val, pr, diff: diffText },
-            { lbl: t('壞球追打', 'O-Swing'), val: oSwVal, pr: simPr?.['O-Swing%'], diff: formatStyleDiffText('O-Swing%', oSwVal, lgAvgMap['O-Swing%']) },
-            { lbl: t('好球帶擊球', 'Z-Con'), val: zConVal, pr: simPr?.['Z-Contact%'], diff: formatStyleDiffText('Z-Contact%', zConVal, lgAvgMap['Z-Contact%']) },
-            { lbl: t('壞球碰球', 'O-Con'), val: oConVal, pr: simPr?.['O-Contact%'], diff: formatStyleDiffText('O-Contact%', oConVal, lgAvgMap['O-Contact%']) },
-          ];
-          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
-        } else if (k === 'Zone%' && (simRaw?.['F-Strike%'] || simRaw?.['CStr%'] || simRaw?.['CSW%'] || simRaw?.['Location+'])) {
+            batZoneVal ? { lbl: t('好球帶進壘', 'Zone'), val: batZoneVal, pr: simPr?.['Zone%'], lgText: formatCompactLgAvg('Zone%', lgAvgMap['Zone%']), diff: formatStyleDiffText('Zone%', batZoneVal, lgAvgMap['Zone%']), sepAfter: true } : null,
+            { lbl: t('好球帶出棒', 'Z-Swing'), val: zSwVal, pr: zSwPr, lgText: formatCompactLgAvg('Z-Swing%', lgAvgMap['Z-Swing%']), diff: formatStyleDiffText('Z-Swing%', zSwVal, lgAvgMap['Z-Swing%']) },
+            { lbl: t('壞球追打', 'O-Swing'), val: oSwVal, pr: simPr?.['O-Swing%'], lgText: formatCompactLgAvg('O-Swing%', lgAvgMap['O-Swing%']), diff: formatStyleDiffText('O-Swing%', oSwVal, lgAvgMap['O-Swing%']) },
+            { lbl: t('好球帶擊球', 'Z-Con'), val: zConVal, pr: simPr?.['Z-Contact%'], lgText: formatCompactLgAvg('Z-Contact%', lgAvgMap['Z-Contact%']), diff: formatStyleDiffText('Z-Contact%', zConVal, lgAvgMap['Z-Contact%']) },
+            { lbl: t('壞球碰球', 'O-Con'), val: oConVal, pr: simPr?.['O-Contact%'], lgText: formatCompactLgAvg('O-Contact%', lgAvgMap['O-Contact%']), diff: formatStyleDiffText('O-Contact%', oConVal, lgAvgMap['O-Contact%']) },
+          ].filter(Boolean);
+          const tipHead = [
+            k === 'Swing%' ? `${t('總出棒率', 'Swing%')} ${val} (PR ${pr ?? '-'}${diffText ? ' · ' + diffText : ''})` : null,
+            ppaTip,
+          ].filter(Boolean);
+          titleAttr = `title="${[...tipHead, ...breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`)].join('&#10;')}"`;
+        } else if (k === 'Zone%' && (simRaw?.['F-Strike%'] || simRaw?.['CStr%'] || simRaw?.['SwStr%'] || simRaw?.['CSW%'] || simRaw?.['Z-Contact%'] || simRaw?.['Location+'])) {
           const fStrVal = simRaw?.['F-Strike%'] ?? '-';
           const cStrVal = simRaw?.['CStr%'] ?? '-';
+          const swStrVal = simRaw?.['SwStr%'];
           const cswVal = simRaw?.['CSW%'] ?? '-';
+          const zConVal = simRaw?.['Z-Contact%'];
           const locVal = simRaw?.['Location+'];
           const locPr = simPr?.['Location+'];
+          const lgZoneCompact = formatCompactLgAvg('Zone%', lgAvgMap['Zone%']);
           if (locVal) {
-            subText = (locPr !== undefined && locPr !== null)
+            const locTxt = (locPr !== undefined && locPr !== null)
               ? `${t('控球+', 'Loc+')} ${locVal} (PR ${locPr})`
               : `${t('控球+', 'Loc+')} ${locVal}`;
+            subText = lgZoneCompact ? `${lgZoneCompact} · ${locTxt}` : locTxt;
           } else {
-            subText = fStrVal !== '-' ? `${t('首球好球 F-Str', 'F-Strike')} ${fStrVal}` : (cswVal !== '-' ? `${t('好球+揮空 CSW', 'CSW')} ${cswVal}` : diffText);
+            subText = diffText || (fStrVal !== '-' ? `${t('首球好球 F-Str', 'F-Strike')} ${fStrVal}` : (cswVal !== '-' ? `${t('好球+揮空 CSW', 'CSW')} ${cswVal}` : ''));
           }
           breakdownRows = [
-            { lbl: t('好球帶進壘', 'Zone'), val, pr, diff: diffText },
-            { lbl: t('首球好球', 'F-Strike'), val: fStrVal, pr: simPr?.['F-Strike%'], diff: formatStyleDiffText('F-Strike%', fStrVal, lgAvgMap['F-Strike%']) },
-            { lbl: t('站著好球', 'CStr'), val: cStrVal, pr: simPr?.['CStr%'], diff: formatStyleDiffText('CStr%', cStrVal, lgAvgMap['CStr%']) },
-            { lbl: t('CSW 率', 'CSW'), val: cswVal, pr: simPr?.['CSW%'], diff: formatStyleDiffText('CSW%', cswVal, lgAvgMap['CSW%']) },
-          ];
-          titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`).join('&#10;')}"`;
+            { lbl: t('首球好球', 'F-Strike'), val: fStrVal, pr: simPr?.['F-Strike%'], lgText: formatCompactLgAvg('F-Strike%', lgAvgMap['F-Strike%']), diff: formatStyleDiffText('F-Strike%', fStrVal, lgAvgMap['F-Strike%']) },
+            { lbl: t('站著好球', 'CStr'), val: cStrVal, pr: simPr?.['CStr%'], lgText: formatCompactLgAvg('CStr%', lgAvgMap['CStr%']), diff: formatStyleDiffText('CStr%', cStrVal, lgAvgMap['CStr%']) },
+            swStrVal ? { lbl: t('總揮空率', 'SwStr'), val: swStrVal, pr: simPr?.['SwStr%'], lgText: formatCompactLgAvg('SwStr%', lgAvgMap['SwStr%']), diff: formatStyleDiffText('SwStr%', swStrVal, lgAvgMap['SwStr%']) } : null,
+            { lbl: t('CSW 率', 'CSW'), val: cswVal, pr: simPr?.['CSW%'], lgText: formatCompactLgAvg('CSW%', lgAvgMap['CSW%']), diff: formatStyleDiffText('CSW%', cswVal, lgAvgMap['CSW%']), sepAfter: Boolean(zConVal) },
+            zConVal ? { lbl: t('好球帶被擊球', 'Z-Con'), val: zConVal, pr: simPr?.['Z-Contact%'], lgText: formatCompactLgAvg('Z-Contact%', lgAvgMap['Z-Contact%']), diff: formatStyleDiffText('Z-Contact%', zConVal, lgAvgMap['Z-Contact%']) } : null,
+          ].filter(Boolean);
+          const tipHead = [`${t('好球帶進壘', 'Zone%')} ${val} (PR ${pr ?? '-'}${diffText ? ' · ' + diffText : ''})`];
+          titleAttr = `title="${[...tipHead, ...breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`)].join('&#10;')}"`;
         } else if (k === 'Swing Length') {
           const fsVal = simRaw?.['Fast-Swing%'];
           const fsPr = simPr?.['Fast-Swing%'];
           const bsVal = simRaw?.['Bat Speed'];
           const blVal = simRaw?.['Blast%'];
           const swVal = simRaw?.['Swords'];
+          const lgSlNum = lgAvgMap['Swing Length'];
+          const lgSlCompact = (lgSlNum !== undefined && lgSlNum !== null && !isNaN(lgSlNum))
+            ? `${t('均', 'Lg ')}${lgSlNum.toFixed(1)} ft`
+            : '';
           if (fsVal) {
-            subText = (fsPr !== undefined && fsPr !== null)
+            const fsTxt = (fsPr !== undefined && fsPr !== null)
               ? `${t('快揮棒', 'Fast-Swing')} ${fsVal} (PR ${fsPr})`
               : `${t('快揮棒', 'Fast-Swing')} ${fsVal}`;
+            subText = lgSlCompact ? `${lgSlCompact} · ${fsTxt}` : fsTxt;
           }
           breakdownRows = [
-            bsVal ? { lbl: t('揮棒速度', 'Bat Speed'), val: bsVal, pr: simPr?.['Bat Speed'], diff: '' } : null,
-            fsVal ? { lbl: t('快揮棒率', 'Fast-Swing'), val: fsVal, pr: fsPr, diff: '' } : null,
-            blVal ? { lbl: t('爆發揮棒', 'Blast'), val: blVal, pr: simPr?.['Blast%'], diff: '' } : null,
-            swVal !== undefined ? { lbl: t('大揮空劍', 'Swords'), val: swVal, pr: simPr?.['Swords'], diff: '' } : null,
+            bsVal ? { lbl: t('揮棒速度', 'Bat Speed'), val: bsVal, pr: simPr?.['Bat Speed'], lgText: formatCompactLgAvg('Bat Speed', lgAvgMap['Bat Speed']), diff: formatStyleDiffText('Bat Speed', bsVal, lgAvgMap['Bat Speed']) } : null,
+            fsVal ? { lbl: t('快揮棒率', 'Fast-Swing'), val: fsVal, pr: fsPr, lgText: formatCompactLgAvg('Fast-Swing%', lgAvgMap['Fast-Swing%']), diff: formatStyleDiffText('Fast-Swing%', fsVal, lgAvgMap['Fast-Swing%']) } : null,
+            blVal ? { lbl: t('爆發揮棒', 'Blast'), val: blVal, pr: simPr?.['Blast%'], lgText: formatCompactLgAvg('Blast%', lgAvgMap['Blast%']), diff: formatStyleDiffText('Blast%', blVal, lgAvgMap['Blast%']) } : null,
+            swVal !== undefined ? { lbl: t('大揮空劍', 'Swords'), val: swVal, pr: simPr?.['Swords'], lgText: formatCompactLgAvg('Swords', lgAvgMap['Swords']), diff: formatStyleDiffText('Swords', swVal, lgAvgMap['Swords']) } : null,
           ].filter(Boolean);
           if (breakdownRows.length > 0) {
-            titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'})`).join('&#10;')}"`;
+            const tipHead = [`${t('揮棒長度', 'Swing Length')} ${val} (PR ${pr ?? '-'}${diffText ? ' · ' + diffText : ''})`];
+            titleAttr = `title="${[...tipHead, ...breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`)].join('&#10;')}"`;
           } else {
             breakdownRows = null;
           }
@@ -3707,12 +4509,13 @@
           const rsVal = simRaw?.['Rel Side'];
           const extVal = simRaw?.['Extension'];
           breakdownRows = [
-            rhVal ? { lbl: t('出手高度', 'Rel Height'), val: rhVal, pr: simPr?.['Rel Height'], diff: '' } : null,
-            rsVal ? { lbl: t('水平出手', 'Rel Side'), val: rsVal, pr: simPr?.['Rel Side'], diff: '' } : null,
-            extVal ? { lbl: t('延伸距離', 'Extension'), val: extVal, pr: simPr?.['Extension'], diff: '' } : null,
+            rhVal ? { lbl: t('出手高度', 'Rel Height'), val: rhVal, pr: simPr?.['Rel Height'], lgText: formatCompactLgAvg('Rel Height', lgAvgMap['Rel Height']), diff: formatStyleDiffText('Rel Height', rhVal, lgAvgMap['Rel Height']) } : null,
+            rsVal ? { lbl: t('水平出手', 'Rel Side'), val: rsVal, pr: simPr?.['Rel Side'], lgText: formatCompactLgAvg('Rel Side', lgAvgMap['Rel Side']), diff: formatStyleDiffText('Rel Side', rsVal, lgAvgMap['Rel Side']) } : null,
+            extVal ? { lbl: t('延伸距離', 'Extension'), val: extVal, pr: simPr?.['Extension'], lgText: formatCompactLgAvg('Extension', lgAvgMap['Extension']), diff: formatStyleDiffText('Extension', extVal, lgAvgMap['Extension']) } : null,
           ].filter(Boolean);
           if (breakdownRows.length > 0) {
-            titleAttr = `title="${breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'})`).join('&#10;')}"`;
+            const tipHead = [`Arm Angle ${val} (PR ${pr ?? '-'}${diffText ? ' · ' + diffText : ''})`];
+            titleAttr = `title="${[...tipHead, ...breakdownRows.map(r => `${r.lbl} ${r.val} (PR ${r.pr ?? '-'}${r.diff ? ' · ' + r.diff : ''})`)].join('&#10;')}"`;
           } else {
             breakdownRows = null;
           }
@@ -3723,8 +4526,8 @@
         const detailHtml = breakdownRows ? `
           <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
             ${breakdownRows.map(r => `
-              <div class="flex items-center justify-between gap-1 text-slate-600">
-                <span class="font-bold whitespace-nowrap">${r.lbl} ${r.val}</span>
+              <div class="flex items-center justify-between gap-1 text-slate-600${r.sepAfter ? ' pb-1 mb-1 border-b border-dashed border-slate-200/90' : ''}">
+                <span class="font-bold whitespace-nowrap">${r.lbl} <span class="font-mono">${r.val}</span>${r.lgText ? ` <span class="text-[9px] font-mono font-normal text-slate-400">(${r.lgText})</span>` : ''}</span>
                 <span class="font-mono text-slate-400 whitespace-nowrap shrink-0">PR ${r.pr ?? '-'}</span>
               </div>
             `).join('')}
@@ -3743,7 +4546,7 @@
               : `<span class="text-[10px] text-slate-400">-</span>`
             }
             ${subText
-              ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap">${subText}</div>`
+              ? `<div class="text-[10px] text-slate-400 font-medium text-center leading-tight">${subText}</div>`
               : ''
             }
             ${detailHtml}
@@ -3751,19 +4554,28 @@
         `;
       });
 
+      const usageCards = [];
       if (showSpCard) {
-        const spHtml = buildStartUsageCardHtml(startUsage, usageLoading, simPr);
-        if (spHtml) baseCards.push(spHtml);
+        const spHtml = buildStartUsageCardHtml(startUsage, usageLoading, lgAvgMap);
+        if (spHtml) usageCards.push(spHtml);
         const spTtoHtml = buildStartTtoCardHtml(startUsage, usageLoading);
-        if (spTtoHtml) baseCards.push(spTtoHtml);
+        if (spTtoHtml) usageCards.push(spTtoHtml);
       } else if (showRpCard) {
-        const rpHtml = buildReliefUsageCardHtml(reliefUsage, usageLoading, simPr);
-        if (rpHtml) baseCards.push(rpHtml);
         const rpLevHtml = buildReliefLeverageCardHtml(reliefUsage, usageLoading);
-        if (rpLevHtml) baseCards.push(rpLevHtml);
+        if (rpLevHtml) usageCards.push(rpLevHtml);
+        const rpHtml = buildReliefUsageCardHtml(reliefUsage, usageLoading, lgAvgMap);
+        if (rpHtml) usageCards.push(rpHtml);
       }
 
-      grid.innerHTML = baseCards.join('');
+      // 投手版面：使用定位/續航置於上排，Zone% 與 Arm Angle 置於下排，讓 Zone% 緊貼下方 Count Control 方便直接對照
+      const finalCards = role === 'pitcher'
+        ? [...usageCards, ...baseCards]
+        : [...baseCards, ...usageCards];
+
+      const cpHtml = buildCountProfileCardHtml(countProfile, countLoading, role);
+      if (cpHtml) finalCards.push(cpHtml);
+
+      grid.innerHTML = finalCards.join('');
       sec.classList.remove('hidden');
     }
 
@@ -3851,10 +4663,12 @@
       currentStartUsage = null;
       currentReliefUsage = null;
       currentUsageLoading = (activeRoleMode === 'pitcher');
+      currentCountProfile = null;
+      currentCountLoading = true;
 
       renderSavantBars(modeData.savant_pr, activeRoleMode);
       renderFgMetrics(fg, fgPr);
-      renderStyleProfile(modeData.sim_raw, modeData.sim_pr, activeRoleMode, currentReliefUsage, currentUsageLoading, currentStartUsage);
+      renderStyleProfile(modeData.sim_raw, modeData.sim_pr, activeRoleMode, currentReliefUsage, currentUsageLoading, currentStartUsage, currentCountProfile, currentCountLoading);
 
       loadAndRenderScouting(p, currentYear, activeRoleMode);
 
@@ -3895,7 +4709,9 @@
               currentStartUsage = arsenalObj?.start_usage || null;
               currentReliefUsage = arsenalObj?.relief_usage || null;
               currentUsageLoading = false;
-              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'pitcher', currentReliefUsage, false, currentStartUsage);
+              currentCountProfile = arsenalObj?.count_profile || null;
+              currentCountLoading = false;
+              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'pitcher', currentReliefUsage, false, currentStartUsage, currentCountProfile, false);
             }
           })
           .catch(() => {
@@ -3904,12 +4720,31 @@
               currentStartUsage = null;
               currentReliefUsage = null;
               currentUsageLoading = false;
-              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'pitcher', null, false, null);
+              currentCountProfile = null;
+              currentCountLoading = false;
+              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'pitcher', null, false, null, null, false);
             }
           });
       } else {
         arsenalSec.classList.add('hidden');
         renderBatterPitchVs(modeData.pitch_vs);
+
+        fetch(`/api/batter_counts/${reqPlayerId}/${reqYear}`)
+          .then(r => r.ok ? r.json() : null)
+          .then(resData => {
+            if (currentPlayer?.mlbam_id === reqPlayerId && currentYear === reqYear && activeRoleMode === 'batter') {
+              currentCountProfile = resData?.count_profile || null;
+              currentCountLoading = false;
+              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'batter', null, false, null, currentCountProfile, false);
+            }
+          })
+          .catch(() => {
+            if (currentPlayer?.mlbam_id === reqPlayerId && currentYear === reqYear && activeRoleMode === 'batter') {
+              currentCountProfile = null;
+              currentCountLoading = false;
+              renderStyleProfile(modeData.sim_raw, modeData.sim_pr, 'batter', null, false, null, null, false);
+            }
+          });
       }
 
       await fetchTopBarStats(p.mlbam_id, activeRoleMode, currentYear, currentSplit);
@@ -4476,6 +5311,12 @@
       return '#2563eb';
     }
 
+    function getHatchedBarClass(pr) {
+      if (pr >= 55) return 'hatched-bar-red';
+      if (pr >= 45) return 'hatched-bar-gray';
+      return 'hatched-bar-blue';
+    }
+
     function renderSavantBars(prList, role) {
       const container = document.getElementById('savantContainer');
       const legend = document.getElementById('savantLegend');
@@ -4491,11 +5332,14 @@
         : t('圓圈為 PR 值 / 右側為實測數據', 'Circle = Percentile / Right = Actual');
 
       let renderedPitchingDivider = false;
+      let renderedFieldingDivider = false;
+      const FIELDING_LABELS = new Set(['Range (OAA)', 'Arm Strength', 'Framing', 'Blocking', 'Caught Stealing', 'Pop Time']);
 
       container.innerHTML = prList.map((item, idx) => {
         const { label, pr, est_pr, val } = item;
         const isBaserunningStart = label === 'Sprint Speed';
-        const isFieldingStart = label === 'Range (OAA)';
+        const isFieldingStart = role === 'batter' && FIELDING_LABELS.has(label) && !renderedFieldingDivider;
+        if (isFieldingStart) renderedFieldingDivider = true;
         const isValueStart = idx === 0 && label.includes('Run Value');
         const isPitchingStart = role === 'pitcher' && !label.includes('Run Value') && !renderedPitchingDivider;
         if (isPitchingStart) renderedPitchingDivider = true;
@@ -4534,7 +5378,7 @@
         }
 
         const est = Math.max(5, Math.min(95, est_pr ?? 50));
-        const hatchClass = est >= 50 ? 'hatched-bar-red' : 'hatched-bar-blue';
+        const hatchClass = getHatchedBarClass(est);
         return `
           ${sectionHeader}
           <div class="grid grid-cols-12 items-center gap-1.5 sm:gap-2 text-xs sm:text-sm opacity-90">

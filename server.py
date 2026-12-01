@@ -11,7 +11,7 @@ import time
 from urllib.parse import parse_qs, urlparse
 from curl_cffi import requests
 
-VERSION = "v4.17"
+VERSION = "v4.21"
 FG_CACHE_VER = "v4.11"
 PORT = int(os.environ.get("PORT", 8000))
 CACHE_FILE = "player_extra_cache.json"
@@ -1065,14 +1065,34 @@ def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict
 
             tied_lead_diffs = []
             trailing_diffs = []
+            close_g_cnt = 0
+            entry_innings = []
+            late_g_cnt = 0
+            mid_inning_g_cnt = 0
             if game_entry_diff:
                 for g in relief_games:
-                    d = game_entry_diff.get(g["game_pk"])
+                    info = game_entry_diff.get(g["game_pk"])
+                    if info is None:
+                        continue
+                    if isinstance(info, dict):
+                        d = info.get("diff")
+                        inng = info.get("inning")
+                        mid_i = info.get("mid_inning")
+                    else:
+                        d, inng, mid_i = info, None, None
                     if d is not None:
                         if d >= 0:
                             tied_lead_diffs.append(d)
                         else:
                             trailing_diffs.append(d)
+                        if abs(d) <= 2:
+                            close_g_cnt += 1
+                    if inng is not None:
+                        entry_innings.append(inng)
+                        if inng >= 7:
+                            late_g_cnt += 1
+                        if mid_i:
+                            mid_inning_g_cnt += 1
 
             scored_g = len(tied_lead_diffs) + len(trailing_diffs)
             tied_lead_g = len(tied_lead_diffs) if scored_g > 0 else None
@@ -1081,6 +1101,15 @@ def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict
             trailing_g = len(trailing_diffs) if scored_g > 0 else None
             trailing_pct = round((len(trailing_diffs) / scored_g) * 100.0, 1) if scored_g > 0 else None
             trailing_avg_diff = round(sum(trailing_diffs) / len(trailing_diffs), 1) if trailing_diffs else None
+            close_g = close_g_cnt if scored_g > 0 else None
+            close_pct = round((close_g_cnt / scored_g) * 100.0, 1) if scored_g > 0 else None
+
+            entry_g = len(entry_innings)
+            late_g = late_g_cnt if entry_g > 0 else None
+            late_pct = round((late_g_cnt / entry_g) * 100.0, 1) if entry_g > 0 else None
+            avg_entry_inning = round(sum(entry_innings) / entry_g, 1) if entry_g > 0 else None
+            mid_inning_g = mid_inning_g_cnt if entry_g > 0 else None
+            mid_inning_pct = round((mid_inning_g_cnt / entry_g) * 100.0, 1) if entry_g > 0 else None
 
             relief_usage = {
                 "relief_g": relief_g,
@@ -1098,6 +1127,14 @@ def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict
                 "trailing_g": trailing_g,
                 "trailing_pct": trailing_pct,
                 "trailing_avg_diff": trailing_avg_diff,
+                "close_g": close_g,
+                "close_pct": close_pct,
+                "entry_g": entry_g if entry_g > 0 else None,
+                "late_g": late_g,
+                "late_pct": late_pct,
+                "avg_entry_inning": avg_entry_inning,
+                "mid_inning_g": mid_inning_g,
+                "mid_inning_pct": mid_inning_pct,
                 "exact_statcast": exact_statcast,
             }
 
@@ -1120,6 +1157,213 @@ def compute_pitcher_usage_summaries(mlbam_id: str, year: str, game_innings: dict
             }
 
     return start_usage, relief_usage
+
+
+def _compute_count_profile(count_rows: list, role: str = "pitcher"):
+    """依 Statcast 逐球 (game_pk, at_bat_number, balls, strikes, events) 計算投打實戰球數優勢/中性/劣勢摘要（方案 A：2-2 歸入投手優勢、1-1/3-2 為中性，並獨立統計首球 0-0 OPS）"""
+    if not count_rows:
+        return None
+
+    BAT_ADV = {(1, 0), (2, 0), (3, 0), (2, 1), (3, 1)}
+    NEUTRAL_NONZERO = {(1, 1), (3, 2)}
+    BAT_DISADV = {(0, 1), (0, 2), (1, 2), (2, 2)}
+
+    HIT_TB = {"single": 1, "double": 2, "triple": 3, "home_run": 4}
+    WALK_EVENTS = {"walk", "intent_walk", "hit_by_pitch"}
+    SF_EVENTS = {"sac_fly", "sac_fly_double_play"}
+    NON_AB_EVENTS = {"sac_bunt", "sac_bunt_double_play", "catcher_interf"}
+    NON_PA_EVENTS = {
+        "caught_stealing_2b", "caught_stealing_3b", "caught_stealing_home",
+        "pickoff_1b", "pickoff_2b", "pickoff_3b", "pickoff_caught_stealing_2b",
+        "pickoff_caught_stealing_3b", "pickoff_caught_stealing_home",
+        "other_out", "runner_double_play", "wild_pitch", "passed_ball",
+        "stolen_base_2b", "stolen_base_3b", "stolen_base_home", "balk",
+        "game_advisory", "ejection", "truncated_pa",
+    }
+
+    is_batter = (role == "batter")
+    ahead_set = BAT_ADV if is_batter else BAT_DISADV
+    behind_set = BAT_DISADV if is_batter else BAT_ADV
+
+    total_p = 0
+    ahead_p = 0
+    even_p = 0
+    behind_p = 0
+    pa_map = {}
+
+    for gpk, ab_num, b, s, ev in count_rows:
+        if b < 0 or b > 3 or s < 0 or s > 2:
+            continue
+        total_p += 1
+        c = (b, s)
+        if c in ahead_set:
+            ahead_p += 1
+        elif c in NEUTRAL_NONZERO:
+            even_p += 1
+        elif c in behind_set:
+            behind_p += 1
+
+        if gpk and ab_num is not None:
+            pa_key = (gpk, ab_num)
+            info = pa_map.setdefault(pa_key, {"counts": set(), "end_event": None, "end_count": None})
+            info["counts"].add(c)
+            if ev and ev not in NON_PA_EVENTS:
+                info["end_event"] = ev
+                info["end_count"] = c
+
+    non_zero_p = ahead_p + even_p + behind_p
+    if total_p <= 0 or non_zero_p <= 0:
+        return None
+
+    ahead_pct = round(ahead_p / non_zero_p * 100.0, 1)
+    even_pct = round(even_p / non_zero_p * 100.0, 1)
+    behind_pct = round(max(0.0, 100.0 - ahead_pct - even_pct), 1)
+
+    completed_pas = [v for v in pa_map.values() if v["end_event"] is not None]
+    pa_pool = completed_pas if completed_pas else list(pa_map.values())
+    total_pa = len(pa_pool)
+    if total_pa <= 0:
+        return None
+
+    ever_ahead_pa = sum(1 for v in pa_pool if v["counts"] & ahead_set)
+    ever_behind_pa = sum(1 for v in pa_pool if v["counts"] & behind_set)
+    two_strike_pa = sum(1 for v in pa_pool if any(s == 2 for _, s in v["counts"]))
+    zero_two_pa = sum(1 for v in pa_pool if (0, 2) in v["counts"])
+    two_two_pa = sum(1 for v in pa_pool if (2, 2) in v["counts"])
+    three_ball_pa = sum(1 for v in pa_pool if any(b == 3 for b, _ in v["counts"]))
+
+    def _new_bucket():
+        return {"pa": 0, "ab": 0, "h": 0, "tb": 0, "bb_hbp": 0, "sf": 0}
+
+    def _add_ev(bkt, ev):
+        bkt["pa"] += 1
+        if ev in HIT_TB:
+            bkt["ab"] += 1
+            bkt["h"] += 1
+            bkt["tb"] += HIT_TB[ev]
+        elif ev in WALK_EVENTS:
+            bkt["bb_hbp"] += 1
+        elif ev in SF_EVENTS:
+            bkt["sf"] += 1
+        elif ev in NON_AB_EVENTS:
+            pass
+        else:
+            bkt["ab"] += 1
+
+    def _calc_ops(bkt):
+        obp_den = bkt["ab"] + bkt["bb_hbp"] + bkt["sf"]
+        if bkt["pa"] < 3 or (obp_den <= 0 and bkt["ab"] <= 0):
+            return None, "-"
+        obp = (bkt["h"] + bkt["bb_hbp"]) / obp_den if obp_den > 0 else 0.0
+        slg = bkt["tb"] / bkt["ab"] if bkt["ab"] > 0 else 0.0
+        ops = round(obp + slg, 3)
+        ops_str = f"{ops:.3f}".lstrip("0") if ops < 1.0 else f"{ops:.3f}"
+        return ops, ops_str
+
+    b_2k = _new_bucket()
+    b_ahead = _new_bucket()
+    b_even = _new_bucket()
+    b_behind = _new_bucket()
+    b_first = _new_bucket()
+
+    for v in completed_pas:
+        ev = v["end_event"]
+        ec = v["end_count"]
+        if not ev or not ec:
+            continue
+        if ec[1] == 2:
+            _add_ev(b_2k, ev)
+        if ec == (0, 0):
+            _add_ev(b_first, ev)
+        elif ec in ahead_set:
+            _add_ev(b_ahead, ev)
+        elif ec in behind_set:
+            _add_ev(b_behind, ev)
+        elif ec in NEUTRAL_NONZERO:
+            _add_ev(b_even, ev)
+
+    ops_2k, ops_2k_str = _calc_ops(b_2k)
+    ops_ah, ops_ah_str = _calc_ops(b_ahead)
+    ops_ev, ops_ev_str = _calc_ops(b_even)
+    ops_bh, ops_bh_str = _calc_ops(b_behind)
+    ops_fp, ops_fp_str = _calc_ops(b_first)
+    first_pitch_end_pct = round(b_first["pa"] / len(completed_pas) * 100.0, 1) if completed_pas else 0.0
+
+    return {
+        "role": role,
+        "total_pitches": total_p,
+        "non_zero_pitches": non_zero_p,
+        "total_pa": total_pa,
+        "ahead_pct": ahead_pct,
+        "even_pct": even_pct,
+        "behind_pct": behind_pct,
+        "ever_ahead_pct": round(ever_ahead_pa / total_pa * 100.0, 1),
+        "ever_behind_pct": round(ever_behind_pa / total_pa * 100.0, 1),
+        "two_strike_pct": round(two_strike_pa / total_pa * 100.0, 1),
+        "zero_two_pct": round(zero_two_pa / total_pa * 100.0, 1),
+        "two_two_pct": round(two_two_pa / total_pa * 100.0, 1),
+        "three_ball_pct": round(three_ball_pa / total_pa * 100.0, 1),
+        "first_pitch_end_pct": first_pitch_end_pct,
+        "two_strike_ops": ops_2k,
+        "two_strike_ops_str": ops_2k_str,
+        "two_strike_end_pa": b_2k["pa"],
+        "ahead_ops_str": ops_ah_str,
+        "ahead_end_pa": b_ahead["pa"],
+        "even_ops_str": ops_ev_str,
+        "even_end_pa": b_even["pa"],
+        "behind_ops_str": ops_bh_str,
+        "behind_end_pa": b_behind["pa"],
+        "first_pitch_ops_str": ops_fp_str,
+        "first_pitch_end_pa": b_first["pa"],
+    }
+
+
+def fetch_batter_count_profile(mlbam_id: str, year: str):
+    """抓取打者單季 Statcast 逐球紀錄並計算球數處境分析（含快取）"""
+    cache_key = f"batter_counts_{VERSION}_{mlbam_id}_{year}"
+    cached, hit = cache_get(cache_key)
+    if hit:
+        return cached
+
+    url = (
+        f"https://baseballsavant.mlb.com/statcast_search/csv"
+        f"?all=true&hfGT=R%7C&hfSea={year}%7C&player_type=batter"
+        f"&game_date_gt={year}-03-01&game_date_lt={year}-11-15"
+        f"&batters_lookup%5B%5D={mlbam_id}&type=details"
+    )
+
+    try:
+        res = requests.get(
+            url,
+            impersonate="chrome",
+            headers={"Referer": "https://baseballsavant.mlb.com/statcast_search"},
+            timeout=25,
+        )
+        count_rows = []
+        if res.status_code == 200 and "balls" in res.text[:2000]:
+            reader = csv.DictReader(io.StringIO(res.text.lstrip("﻿")))
+            for r in reader:
+                b_raw = r.get("balls")
+                s_raw = r.get("strikes")
+                if not is_valid_val(b_raw) or not is_valid_val(s_raw):
+                    continue
+                try:
+                    b_i = int(float(b_raw))
+                    s_i = int(float(s_raw))
+                    gpk = str(r.get("game_pk") or "").strip()
+                    ab_raw = r.get("at_bat_number")
+                    ab_i = int(float(ab_raw)) if is_valid_val(ab_raw) else None
+                    ev_str = (r.get("events") or "").strip().lower()
+                    count_rows.append((gpk, ab_i, b_i, s_i, ev_str))
+                except Exception:
+                    continue
+
+        result = _compute_count_profile(count_rows, role="batter")
+        cache_set(cache_key, result)
+        return result
+    except Exception as e:
+        print(f"[{VERSION} Batter Count Profile 抓取異常] {mlbam_id}: {e}")
+        return None
 
 
 def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
@@ -1152,6 +1396,7 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
         game_start_guess = set()
         game_first_pitch = {}
         game_pa_events = {}
+        pit_count_rows = []
 
         if res.status_code == 200 and "pitch_type" in res.text[:2000]:
             reader = csv.DictReader(io.StringIO(res.text.lstrip("\ufeff")))
@@ -1170,17 +1415,29 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
                         pn_raw = r.get("pitch_number")
                         fld_raw = r.get("fld_score")
                         bat_raw = r.get("bat_score")
-                        if is_valid_val(fld_raw) and is_valid_val(bat_raw):
-                            ab_i = int(float(ab_raw)) if is_valid_val(ab_raw) else 999
-                            pn_i = int(float(pn_raw)) if is_valid_val(pn_raw) else 999
-                            seq = (inng_i, ab_i, pn_i)
-                            prev = game_first_pitch.get(gpk)
-                            if prev is None or seq < prev[0]:
-                                game_first_pitch[gpk] = (seq, int(float(fld_raw)) - int(float(bat_raw)))
+                        ab_i = int(float(ab_raw)) if is_valid_val(ab_raw) else 999
+                        pn_i = int(float(pn_raw)) if is_valid_val(pn_raw) else 999
+                        seq = (inng_i, ab_i, pn_i)
+                        prev = game_first_pitch.get(gpk)
+                        if prev is None or seq < prev[0]:
+                            diff_v = (int(float(fld_raw)) - int(float(bat_raw))) if (is_valid_val(fld_raw) and is_valid_val(bat_raw)) else None
+                            outs_raw = r.get("outs_when_up")
+                            outs_i = int(float(outs_raw)) if is_valid_val(outs_raw) else 0
+                            has_runner = any(is_valid_val(r.get(bcol)) for bcol in ("on_1b", "on_2b", "on_3b"))
+                            game_first_pitch[gpk] = (seq, {
+                                "diff": diff_v,
+                                "inning": inng_i,
+                                "mid_inning": (outs_i > 0) or has_runner,
+                            })
                         ev_str = (r.get("events") or "").strip().lower()
                         bat_id = str(r.get("batter") or "").strip()
                         if ev_str and bat_id and is_valid_val(ab_raw):
                             game_pa_events.setdefault(gpk, {})[int(float(ab_raw))] = (bat_id, ev_str)
+                        b_raw = r.get("balls")
+                        s_raw = r.get("strikes")
+                        if is_valid_val(b_raw) and is_valid_val(s_raw):
+                            ab_num_i = int(float(ab_raw)) if is_valid_val(ab_raw) else None
+                            pit_count_rows.append((gpk, ab_num_i, int(float(b_raw)), int(float(s_raw)), ev_str))
                     except Exception:
                         pass
 
@@ -1315,6 +1572,8 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
         game_entry_diff = {gpk: v[1] for gpk, v in game_first_pitch.items()}
         start_usage, relief_usage = compute_pitcher_usage_summaries(mlbam_id, year, game_innings, game_start_guess, game_entry_diff, game_pa_events)
 
+        pit_count_profile = _compute_count_profile(pit_count_rows, role="pitcher")
+
         result = {
             "year": str(year),
             "p_throws": p_throws,
@@ -1323,6 +1582,7 @@ def fetch_pitch_arsenal_detail(mlbam_id: str, year: str):
             "pitches": pitches_list,
             "start_usage": start_usage,
             "relief_usage": relief_usage,
+            "count_profile": pit_count_profile,
         }
         cache_set(cache_key, result)
         return result
@@ -1417,7 +1677,7 @@ def find_metric_pair(record: dict, exact_pr: list, exact_val: list, allow_unroun
 
 
 def fetch_savant_official_bars(mlbam_id: str, year: str, role: str):
-    cache_key = f"savant_bars_{FG_CACHE_VER}_{mlbam_id}_{year}_{role}"
+    cache_key = f"savant_bars_{VERSION}_{mlbam_id}_{year}_{role}"
     cached, hit = cache_get(cache_key)
     if hit:
         return cached
@@ -1472,7 +1732,7 @@ def fetch_savant_official_bars(mlbam_id: str, year: str, role: str):
                 has_rv = any(sig in non_null_keys for sig in ["run_value", "rv_", "swing_take"])
                 has_bat_vals = any(
                     sig in non_null_keys
-                    for sig in ["bat_speed", "swing_speed", "squared_up", "outs_above_average", "arm_overall", "sprint_speed"]
+                    for sig in ["bat_speed", "swing_speed", "squared_up", "outs_above_average", "arm_overall", "sprint_speed", "runs_extra_strikes", "blocks_above_average", "caught_stealing_above_average", "pop_2b_sba"]
                 )
 
                 if role == "pitcher":
@@ -1565,6 +1825,10 @@ def fetch_savant_official_bars(mlbam_id: str, year: str, role: str):
                     None,
                 ),
                 ("Arm Strength", ["percent_rank_arm_overall"], ["arm_overall"], True, ".1f", None),
+                ("Framing", ["percent_rank_catcher_framing", "percent_rank_framing", "percent_rank_runs_extra_strikes", "percent_rank_catcher_framing_unrounded"], ["runs_extra_strikes", "catcher_framing", "framing"], True, ".0f", None),
+                ("Blocking", ["percent_rank_catcher_blocking", "percent_rank_blocks_above_average", "percent_rank_blocking", "percent_rank_blocks_above_average_unrounded"], ["blocks_above_average", "catcher_blocking", "blocking"], True, ".0f", None),
+                ("Caught Stealing", ["percent_rank_caught_stealing_above_average", "percent_rank_cs_above_average", "percent_rank_catcher_cs", "percent_rank_caught_stealing_above_average_unrounded"], ["caught_stealing_above_average", "cs_above_average", "catcher_cs"], True, ".0f", None),
+                ("Pop Time", ["percent_rank_pop_2b_sba", "percent_rank_pop_time", "percent_rank_catcher_pop_time", "percent_rank_pop_2b_sba_unrounded"], ["pop_2b_sba", "pop_time", "catcher_pop_time"], True, ".2f", None),
             ]
         else:
             specs = [
@@ -1651,6 +1915,14 @@ class DashboardHandler(http.server.SimpleHTTPRequestHandler):
                 mlbam_id, year = parts[0], parts[1]
                 arsenal_data = fetch_pitch_arsenal_detail(mlbam_id, year)
                 self._send_json({"mlbam_id": mlbam_id, "year": year, "arsenal": arsenal_data})
+                return
+
+        if self.path.startswith("/api/batter_counts/"):
+            parts = self.path.split("/api/batter_counts/")[1].split("?")[0].strip().split("/")
+            if len(parts) >= 2:
+                mlbam_id, year = parts[0], parts[1]
+                cp_data = fetch_batter_count_profile(mlbam_id, year)
+                self._send_json({"mlbam_id": mlbam_id, "year": year, "count_profile": cp_data})
                 return
 
         return super().do_GET()
