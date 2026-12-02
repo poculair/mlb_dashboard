@@ -3639,10 +3639,6 @@
       const detail = cardEl?.querySelector('[data-style-detail]');
       if (!detail) return;
       const isOpen = !detail.classList.toggle('hidden');
-      if (!cardEl.classList.contains('col-span-full')) {
-        cardEl.classList.toggle('col-span-2', isOpen);
-        cardEl.classList.toggle('sm:col-span-1', isOpen);
-      }
       const chevron = cardEl.querySelector('[data-style-chevron]');
       if (chevron) chevron.textContent = isOpen ? '▴' : '▾';
     }
@@ -3790,11 +3786,23 @@
       ].filter(Boolean).join('&#10;');
 
       const detailHtml = `
-        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
+        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-1 sm:space-y-0.5 text-left">
           ${detailRows.map(r => `
-            <div class="flex items-center justify-between gap-1 text-slate-600" title="${r.lbl}: ${r.opsStr} (${r.bf} BF · ${avgShort}${fmtTtoLg(r.lg)})">
-              <span class="font-bold whitespace-nowrap">${r.lbl} <span class="text-[9px] font-mono font-normal text-slate-400">${r.bf}BF</span></span>
-              <span class="font-mono whitespace-nowrap"><span class="${getTtoOpsCls(r.opsNum, r.bf, r.lg)}">${r.opsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtTtoLg(r.lg)})</span></span>
+            <div class="text-slate-600" title="${r.lbl}: ${r.opsStr} (${r.bf} BF · ${avgShort}${fmtTtoLg(r.lg)})">
+              <div class="sm:hidden leading-tight">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-bold whitespace-nowrap">${r.lbl}</span>
+                  <span class="font-mono whitespace-nowrap ${getTtoOpsCls(r.opsNum, r.bf, r.lg)}">${r.opsStr}</span>
+                </div>
+                <div class="flex items-center justify-between gap-1 text-[9px] font-mono text-slate-400">
+                  <span>${r.bf} BF</span>
+                  <span>${avgShort}${fmtTtoLg(r.lg)}</span>
+                </div>
+              </div>
+              <div class="hidden sm:flex items-center justify-between gap-1">
+                <span class="font-bold whitespace-nowrap">${r.lbl} <span class="text-[9px] font-mono font-normal text-slate-400">${r.bf}BF</span></span>
+                <span class="font-mono whitespace-nowrap"><span class="${getTtoOpsCls(r.opsNum, r.bf, r.lg)}">${r.opsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtTtoLg(r.lg)})</span></span>
+              </div>
             </div>
           `).join('')}
         </div>
@@ -4533,10 +4541,10 @@
       const hasSpTto = showSpCard && (usageLoading || (startUsage && startUsage.tto));
       const hasRpLeverage = showRpCard && (usageLoading || (reliefUsage && reliefUsage.tied_lead_pct !== null && reliefUsage.tied_lead_pct !== undefined));
       grid.className = (hasBatSwingLen || hasSpTto || hasRpLeverage)
-        ? 'grid grid-cols-2 grid-flow-dense gap-2.5 text-center'
+        ? 'grid grid-cols-2 gap-2.5 text-center'
         : ((role === 'batter' || showSpCard || showRpCard)
-          ? 'grid grid-cols-2 sm:grid-cols-3 grid-flow-dense gap-2.5 text-center'
-          : 'grid grid-cols-2 grid-flow-dense gap-2.5 text-center');
+          ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center'
+          : 'grid grid-cols-2 gap-2.5 text-center');
 
       const baseCards = keys.map(k => {
         const val = k === 'Swing%' ? `${batSwingNum.toFixed(1)}%` : (simRaw?.[k] ?? '-');
@@ -4719,11 +4727,23 @@
         const clickableCls = breakdownRows ? 'cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none' : '';
         const clickHandler = breakdownRows ? `onclick="toggleStyleCard(this)"` : '';
         const detailHtml = breakdownRows ? `
-          <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-0.5 text-left">
+          <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-1 sm:space-y-0.5 text-left">
             ${breakdownRows.map(r => `
-              <div class="flex items-center justify-between gap-1 text-slate-600${r.sepAfter ? ' pb-1 mb-1 border-b border-dashed border-slate-200/90' : ''}">
-                <span class="font-bold whitespace-nowrap">${r.lbl} <span class="font-mono">${r.val}</span>${r.lgText ? ` <span class="text-[9px] font-mono font-normal text-slate-400">(${r.lgText})</span>` : ''}</span>
-                <span class="font-mono text-slate-400 whitespace-nowrap shrink-0">PR ${r.pr ?? '-'}</span>
+              <div class="text-slate-600${r.sepAfter ? ' pb-1 mb-1 border-b border-dashed border-slate-200/90' : ''}">
+                <div class="sm:hidden leading-tight">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-bold truncate">${r.lbl}</span>
+                    <span class="font-mono font-bold text-slate-700 whitespace-nowrap shrink-0">${r.val}</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-1 text-[9px] font-mono text-slate-400">
+                    <span class="whitespace-nowrap">${r.lgText || ''}</span>
+                    <span class="whitespace-nowrap shrink-0">PR ${r.pr ?? '-'}</span>
+                  </div>
+                </div>
+                <div class="hidden sm:flex items-center justify-between gap-1">
+                  <span class="font-bold whitespace-nowrap">${r.lbl} <span class="font-mono">${r.val}</span>${r.lgText ? ` <span class="text-[9px] font-mono font-normal text-slate-400">(${r.lgText})</span>` : ''}</span>
+                  <span class="font-mono text-slate-400 whitespace-nowrap shrink-0">PR ${r.pr ?? '-'}</span>
+                </div>
               </div>
             `).join('')}
           </div>
