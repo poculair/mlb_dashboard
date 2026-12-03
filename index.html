@@ -235,7 +235,7 @@
                 <h5 class="text-xs font-extrabold text-slate-600 uppercase tracking-wider" data-i18n-zh="風格輪廓 (Profile & Approach)" data-i18n-en="Profile & Approach">風格輪廓 (Profile & Approach)</h5>
                 <span class="text-[10px] text-slate-400 font-semibold" data-i18n-zh="中性特徵 · 附當季聯盟平均" data-i18n-en="Neutral Traits · w/ Lg Avg">中性特徵 · 附當季聯盟平均</span>
               </div>
-              <div id="styleProfileGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center"></div>
+              <div id="styleProfileGrid" class="grid grid-cols-2 gap-2.5 text-center"></div>
             </div>
           </div>
         </section>
@@ -4538,13 +4538,7 @@
 
       const lgAvgMap = getLeagueStyleAvg(currentYear, role);
 
-      const hasSpTto = showSpCard && (usageLoading || (startUsage && startUsage.tto));
-      const hasRpLeverage = showRpCard && (usageLoading || (reliefUsage && reliefUsage.tied_lead_pct !== null && reliefUsage.tied_lead_pct !== undefined));
-      grid.className = (hasBatSwingLen || hasSpTto || hasRpLeverage)
-        ? 'grid grid-cols-2 gap-2.5 text-center'
-        : ((role === 'batter' || showSpCard || showRpCard)
-          ? 'grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-center'
-          : 'grid grid-cols-2 gap-2.5 text-center');
+      grid.className = 'grid grid-cols-2 gap-2.5 text-center';
 
       const baseCards = keys.map(k => {
         const val = k === 'Swing%' ? `${batSwingNum.toFixed(1)}%` : (simRaw?.[k] ?? '-');
