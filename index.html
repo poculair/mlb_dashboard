@@ -3718,24 +3718,175 @@
       `;
     }
 
-    function getStartTtoTag(diff, bf3, gs) {
-      if (!bf3 || bf3 < 5) return null;
-      if (gs && gs > 0 && (bf3 / gs) < 4.0) {
-        return { text: t('低量第三輪', 'Limited 3rd'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+    function getStartTtoProfile(su) {
+      const tto = su?.tto;
+      if (!tto || !tto.tto1) return null;
+
+      const LG1 = 0.713, LG2 = 0.747, LG3 = 0.780;
+      const bf1 = Number(tto.tto1?.bf || 0);
+      const bf2 = Number(tto.tto2?.bf || 0);
+      const bf3 = Number(tto.tto3?.bf || 0);
+      const ops1 = (tto.tto1?.ops !== null && tto.tto1?.ops !== undefined) ? Number(tto.tto1.ops) : NaN;
+      const ops2 = (tto.tto2?.ops !== null && tto.tto2?.ops !== undefined) ? Number(tto.tto2.ops) : NaN;
+      const ops3 = (tto.tto3?.ops !== null && tto.tto3?.ops !== undefined) ? Number(tto.tto3.ops) : NaN;
+      const gs = Number(su?.gs || 0);
+      const sixPlusPct = (su?.six_plus_pct !== null && su?.six_plus_pct !== undefined) ? Number(su.six_plus_pct) : null;
+
+      const EMERALD_STRONG = 'bg-emerald-100 text-emerald-800 border-emerald-300';
+      const EMERALD_SOFT   = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      const AMBER_SOFT     = 'bg-amber-50 text-amber-800 border-amber-300';
+      const ROSE_SOFT      = 'bg-rose-50 text-rose-700 border-rose-200';
+      const SLATE_NEU      = 'bg-slate-100 text-slate-600 border-slate-200';
+
+      const bf3PerGs = gs > 0 ? (bf3 / gs) : 0;
+      const isProtected = (gs > 0 && bf3PerGs < 4.5) || (gs >= 10 && sixPlusPct !== null && sixPlusPct < 30.0);
+      const has3 = bf3 >= 5 && !isNaN(ops3);
+
+      let ops12 = (tto.tto12_ops !== null && tto.tto12_ops !== undefined) ? Number(tto.tto12_ops) : NaN;
+      if (isNaN(ops12) && !isNaN(ops1) && !isNaN(ops2) && (bf1 + bf2) > 0) {
+        ops12 = (ops1 * bf1 + ops2 * bf2) / (bf1 + bf2);
       }
-      if (diff === null || diff === undefined || isNaN(Number(diff))) return null;
-      const d = Number(diff);
-      if (d <= 0.020) return { text: t('無衰退', 'No Drop-off'), cls: 'bg-violet-100 text-violet-800 border-violet-300' };
-      if (d <= 0.080) return { text: t('穩定續航', 'Steady'), cls: 'bg-violet-50 text-violet-700 border-violet-200' };
-      if (d <= 0.150) return { text: t('標準衰退', 'Normal Drop'), cls: 'bg-slate-100 text-slate-600 border-slate-200' };
-      return { text: t('明顯衰退', 'Heavy Drop'), cls: 'bg-indigo-100 text-indigo-800 border-indigo-300' };
+      const diff = (tto.tto3_diff !== null && tto.tto3_diff !== undefined && !isNaN(Number(tto.tto3_diff)))
+        ? Number(tto.tto3_diff)
+        : (has3 && !isNaN(ops12) ? Math.round((ops3 - ops12) * 1000) / 1000 : null);
+
+      const r1 = !isNaN(ops1) ? Math.round((ops1 - LG1) * 1000) / 1000 : null;
+      const r2 = !isNaN(ops2) ? Math.round((ops2 - LG2) * 1000) / 1000 : null;
+      const r3 = has3 ? Math.round((ops3 - LG3) * 1000) / 1000 : null;
+      const valid3rd = (bf3 >= 80) && !isProtected && (r3 !== null) && (diff !== null);
+
+      const meta = { bf1, bf2, bf3, ops1, ops2, ops3, r1, r2, r3, diff, isProtected, valid3rd };
+
+      // 0. 全體先發樣本不足
+      if (bf1 < 45 || bf2 < 35 || r1 === null || r2 === null) {
+        return {
+          ...meta,
+          text: t('先發樣本偏少', 'Small Sample'),
+          desc: t('本季前兩輪打席數仍偏少，尚不足以穩定判讀輪次變化趨勢', 'Insufficient 1st/2nd TTO sample to evaluate TTO trajectory'),
+          cls: SLATE_NEU,
+        };
+      }
+
+      const step12 = Math.round((ops2 - ops1) * 1000) / 1000;
+
+      // 1. 全程挨打（避免三輪皆差卻因差值近 0 被誤判為無衰退）
+      if (r1 >= 0.050 && r2 >= 0.050) {
+        return {
+          ...meta,
+          text: t('全程挨打', 'Hit Throughout'),
+          desc: t('第一輪與第二輪被 OPS 皆明顯劣於聯盟平均，問題在前段便已浮現而非單純體力衰退', 'Hit hard from the 1st and 2nd TTO onward, rather than a late-inning fade'),
+          cls: ROSE_SOFT,
+        };
+      }
+
+      // 2. 開局慢熱 / 慢熱漸穩
+      if (r1 >= 0.080 && r2 <= 0.030 && step12 <= -0.080) {
+        if (valid3rd && r3 <= 0.020) {
+          return {
+            ...meta,
+            text: t('慢熱漸穩', 'Slow Start · Held'),
+            desc: t('第一輪開局明顯偏痛，但第二輪起迅速回穩並一路壓制至第三輪', 'Rough 1st TTO before settling down cleanly through the 2nd and 3rd TTO'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        return {
+          ...meta,
+          text: t('開局慢熱', 'Slow Starter'),
+          desc: t('第一輪明顯挨打、第二輪才顯著回穩；開局進入比賽狀態較慢，第三輪仍需留意波動', 'Struggles in the 1st TTO before stabilizing in the 2nd; early-game command is the key risk'),
+          cls: AMBER_SOFT,
+        };
+      }
+
+      // 3. 第二輪失速 / 逐輪失速（攔截第二輪先炸反幫第三輪墊高基準的假象）
+      if (r1 <= 0.040 && r2 >= 0.070 && step12 >= 0.080) {
+        if (valid3rd && r3 >= 0.050) {
+          return {
+            ...meta,
+            text: t('逐輪失速', 'Fading Early'),
+            desc: t('第一輪尚屬正常，但從第二輪起便明顯失守並一路延續至第三輪', 'Effective 1st TTO, then deteriorates sharply from the 2nd TTO through the 3rd'),
+            cls: ROSE_SOFT,
+          };
+        }
+        return {
+          ...meta,
+          text: t('第二輪失速', '2nd TTO Spike'),
+          desc: t('第一輪表現正常，但在第二輪就提前挨痛打；第三輪數據受調度保護或小樣本影響不宜過度解讀', 'Holds steady in the 1st TTO before getting hit hard in the 2nd; 3rd TTO carries selection bias'),
+          cls: AMBER_SOFT,
+        };
+      }
+
+      // 4. 受保護 / 少投第三輪
+      if (isProtected) {
+        if (r1 <= -0.040 && r2 <= -0.040) {
+          return {
+            ...meta,
+            text: t('前兩輪壓制', 'Strong 1st-2nd'),
+            desc: t('前兩輪雙雙展現優異壓制力，但因局數保護或提早退場較少面對第三輪（第三輪樣本具倖存者偏差）', 'Dominant across the first two times through, with limited/protected 3rd TTO exposure'),
+            cls: EMERALD_SOFT,
+          };
+        }
+        return {
+          ...meta,
+          text: t('少投第三輪', 'Limited 3rd'),
+          desc: t('場均第三輪打席偏少或投滿 6 局比例偏低，第三輪樣本受教練調度篩選影響大，暫不評定續航', 'Low 3rd TTO volume or 6+ IP rate; 3rd TTO numbers reflect heavy managerial protection'),
+          cls: SLATE_NEU,
+        };
+      }
+
+      // 5. 非受保護但第三輪累積樣本仍不足 (< 80 BF)
+      if (!valid3rd) {
+        return {
+          ...meta,
+          text: t('第三輪樣本小', 'Low 3rd BF'),
+          desc: t('具投滿 6 局能力，但本季第三輪累積未滿 80 打席，尚不足以穩定判斷第三輪衰退幅度', 'Works into the 6th, but fewer than 80 3rd+ TTO batters faced limits reliability'),
+          cls: SLATE_NEU,
+        };
+      }
+
+      // 6. 三輪壓制（避免王牌型高基準卻因相對差值大被誤判成撞牆）
+      if ((!isNaN(ops12) && ops12 <= 0.690 && r3 <= -0.050) || (r1 <= -0.030 && r2 <= -0.030 && r3 <= -0.030)) {
+        return {
+          ...meta,
+          text: t('三輪壓制', '3-TTO Dominant'),
+          desc: t('具備充足第三輪工作量，且三輪被 OPS 全程明顯優於聯盟平均，展現頂級續航壓制力', 'Handles full 3rd TTO volume while beating league average across all three turns'),
+          cls: EMERALD_STRONG,
+        };
+      }
+
+      // 7. 第三輪撞牆（斜率與絕對壓制力雙雙失守）
+      if ((diff >= 0.100 && r3 >= 0.050) || (r3 >= 0.080 && diff >= 0.070)) {
+        return {
+          ...meta,
+          text: t('第三輪撞牆', '3rd TTO Wall'),
+          desc: t('前兩輪表現尚可，但進入第三輪後被 OPS 大幅暴漲且明顯劣於聯盟平均，面臨顯著輪次懲罰', 'Solid early before hitting a steep 3rd TTO penalty well above league average'),
+          cls: ROSE_SOFT,
+        };
+      }
+
+      // 8. 續航抗壓 / 標準衰退
+      if (diff <= 0.040 && r3 <= 0.020 && (isNaN(ops12) || ops12 <= 0.760)) {
+        return {
+          ...meta,
+          text: t('續航抗壓', '3rd TTO Held'),
+          desc: t('在充足第三輪樣本下衰退幅度低於聯盟常態（+0.050），且第三輪壓制力維持聯盟水準以上', 'Limits 3rd TTO drop below the +0.050 league norm over a meaningful sample'),
+          cls: EMERALD_SOFT,
+        };
+      }
+
+      return {
+        ...meta,
+        text: t('標準衰退', 'Normal Drop'),
+        desc: t('前兩輪表現貼近常態，進入第三輪後呈現符合大聯盟先發平均區間的自然衰退', 'Typical starter progression with a league-standard 3rd TTO drop-off'),
+        cls: SLATE_NEU,
+      };
     }
 
     function buildStartTtoCardHtml(su, isLoading) {
+      const titleText = t('打線輪次 (TTO)', 'TTO Profile');
       if (isLoading) {
         return `
           <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-start gap-1.5">
-            <div class="text-xs text-slate-500 font-bold">${t('第三輪衰退', '3rd TTO Drop')}</div>
+            <div class="text-xs text-slate-500 font-bold">${titleText}</div>
             <div class="text-base font-bold text-slate-400 leading-tight py-1">...</div>
             <span class="text-[10px] text-slate-400">${t('計算中', 'Loading')}</span>
           </div>
@@ -3744,82 +3895,102 @@
       const tto = su?.tto;
       if (!tto || !tto.tto1) return '';
 
-      const bf3 = tto.tto3?.bf || 0;
-      const diff = tto.tto3_diff;
-      const hasDiff = bf3 >= 5 && diff !== null && diff !== undefined && !isNaN(Number(diff));
-      const tag = getStartTtoTag(diff, bf3, su?.gs);
+      const prof = getStartTtoProfile(su);
+      const bf1 = prof.bf1, bf2 = prof.bf2, bf3 = prof.bf3;
+      const diff = prof.diff;
+      const hasDiff = bf3 >= 5 && diff !== null && !isNaN(diff);
 
-      let mainValStr = '-';
       let subText = '';
       if (hasDiff) {
-        const dNum = Math.round(Number(diff) * 1000) / 1000;
+        const dNum = Math.round(diff * 1000) / 1000;
         const sign = dNum > 0 ? '+' : '';
-        mainValStr = `${sign}${dNum.toFixed(3)}`;
-        subText = `${t('聯盟', 'Lg')} +0.050`;
+        const diffStr = `${sign}${dNum.toFixed(3)}`;
+        subText = `<span class="inline-block whitespace-nowrap">${t('較前兩輪', '3rd vs 1-2')} ${diffStr}</span> · <span class="inline-block whitespace-nowrap">${bf3} BF</span>`;
       } else if (bf3 > 0) {
-        subText = t(`第三輪樣本 ${bf3} 打席`, `3rd TTO: ${bf3} BF`);
+        subText = t(`第三輪 ${bf3} 打席`, `3rd TTO: ${bf3} BF`);
       } else {
         subText = t('本季尚未進入第三輪', 'No 3rd TTO yet');
       }
 
       const avgShort = t('均', 'Lg ');
       const fmtTtoLg = (v) => v < 1.0 ? v.toFixed(3).slice(1) : v.toFixed(3);
-      const getTtoOpsCls = (opsVal, bfCnt, lgVal) => {
-        if (bfCnt < 15 || opsVal === null || opsVal === undefined || isNaN(Number(opsVal))) return 'text-slate-600';
+      const fmtSigned3 = (v) => {
+        if (v === null || v === undefined || isNaN(v)) return '-';
+        const n = Math.round(Number(v) * 1000) / 1000;
+        return `${n > 0 ? '+' : ''}${n.toFixed(3)}`;
+      };
+      const getTtoOpsCls = (opsVal, bfCnt, lgVal, baseCls = 'text-slate-800') => {
+        if (bfCnt < 15 || opsVal === null || opsVal === undefined || isNaN(Number(opsVal))) return baseCls;
         const d = Number(opsVal) - lgVal;
         if (d <= -0.050) return 'text-emerald-700 font-bold';
         if (d >= 0.050) return 'text-rose-700 font-bold';
-        return 'text-slate-600';
+        return baseCls;
       };
 
       // MLB 官方先發投手對戰打線輪次十年平均 OPS (2016-2025: 1st .713 / 2nd .747 / 3rd+ .780，第三輪較前兩輪均 +0.050)
-      const detailRows = [
-        { lbl: t('第一輪', '1st TTO'), bf: tto.tto1?.bf || 0, opsStr: tto.tto1?.ops_str || '-', opsNum: tto.tto1?.ops, lg: 0.713 },
-        { lbl: t('第二輪', '2nd TTO'), bf: tto.tto2?.bf || 0, opsStr: tto.tto2?.ops_str || '-', opsNum: tto.tto2?.ops, lg: 0.747 },
-        { lbl: t('第三輪+', '3rd+ TTO'), bf: bf3, opsStr: tto.tto3?.ops_str || '-', opsNum: tto.tto3?.ops, lg: 0.780 },
+      const rounds = [
+        { short: '1st',  lbl: t('第一輪', '1st TTO'),  bf: bf1, opsStr: bf1 >= 5 ? (tto.tto1?.ops_str || '-') : '-', opsNum: prof.ops1, rel: prof.r1, lg: 0.713, dim: bf1 < 15 },
+        { short: '2nd',  lbl: t('第二輪', '2nd TTO'),  bf: bf2, opsStr: bf2 >= 5 ? (tto.tto2?.ops_str || '-') : '-', opsNum: prof.ops2, rel: prof.r2, lg: 0.747, dim: bf2 < 15 },
+        { short: '3rd+', lbl: t('第三輪+', '3rd+ TTO'), bf: bf3, opsStr: bf3 >= 5 ? (tto.tto3?.ops_str || '-') : '-', opsNum: prof.ops3, rel: prof.r3, lg: 0.780, dim: !prof.valid3rd },
       ];
 
       const tooltipLines = [
-        t('第三輪對戰打線被 OPS 較前兩輪變化（對照 MLB 先發輪次均 OPS）', '3rd+ TTO OPS change vs 1st-2nd TTO (vs MLB Starter Avg)'),
-        hasDiff ? `${t('較前兩輪', 'vs 1st-2nd')}: ${mainValStr} (${t('聯盟', 'Lg')} +0.050)` : null,
-        ...detailRows.map(r => `${r.lbl}: ${r.opsStr} (${avgShort}${fmtTtoLg(r.lg)} · ${r.bf} BF)`),
+        `${titleText} · ${prof.text}`,
+        prof.desc ? `${t('診斷說明', 'Note')}: ${prof.desc}` : null,
+        ...rounds.map(r => `${r.lbl}: ${r.opsStr} (${fmtSigned3(r.rel)} vs ${avgShort}${fmtTtoLg(r.lg)} · ${r.bf} BF)`),
+        hasDiff ? `${t('第三輪較前兩輪', '3rd vs 1st-2nd')}: ${fmtSigned3(diff)} (${t('聯盟', 'Lg')} +0.050)` : null,
       ].filter(Boolean).join('&#10;');
 
-      const detailHtml = `
-        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-1 sm:space-y-0.5 text-left">
-          ${detailRows.map(r => `
-            <div class="text-slate-600" title="${r.lbl}: ${r.opsStr} (${r.bf} BF · ${avgShort}${fmtTtoLg(r.lg)})">
-              <div class="sm:hidden leading-tight">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-bold whitespace-nowrap">${r.lbl}</span>
-                  <span class="font-mono whitespace-nowrap ${getTtoOpsCls(r.opsNum, r.bf, r.lg)}">${r.opsStr}</span>
-                </div>
-                <div class="flex items-center justify-between gap-1 text-[9px] font-mono text-slate-400">
-                  <span>${r.bf} BF</span>
-                  <span>${avgShort}${fmtTtoLg(r.lg)}</span>
-                </div>
-              </div>
-              <div class="hidden sm:flex items-center justify-between gap-1">
-                <span class="font-bold whitespace-nowrap">${r.lbl} <span class="text-[9px] font-mono font-normal text-slate-400">${r.bf}BF</span></span>
-                <span class="font-mono whitespace-nowrap"><span class="${getTtoOpsCls(r.opsNum, r.bf, r.lg)}">${r.opsStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtTtoLg(r.lg)})</span></span>
-              </div>
+      const miniStripHtml = `
+        <div class="w-full grid grid-cols-3 gap-0.5 sm:gap-1 pt-0.5 text-center">
+          ${rounds.map(r => `
+            <div class="bg-white rounded border ${r.dim ? 'border-dashed border-slate-300/90 opacity-65' : 'border-slate-200/80'} py-1 px-0.5" title="${r.lbl}: ${r.opsStr} (${r.bf} BF · ${avgShort}${fmtTtoLg(r.lg)})">
+              <div class="text-[9px] font-bold text-slate-400 leading-none mb-0.5">${r.short}</div>
+              <div class="text-[11px] sm:text-xs font-black font-mono tracking-tight leading-tight ${getTtoOpsCls(r.opsNum, r.bf, r.lg, 'text-slate-800')}">${r.opsStr}</div>
             </div>
           `).join('')}
+        </div>
+      `;
+
+      const detailHtml = `
+        <div data-style-detail class="hidden w-full mt-1.5 pt-1.5 border-t border-slate-200/80 text-[10px] space-y-1.5 text-left">
+          <div class="space-y-1 sm:space-y-0.5">
+            ${rounds.map(r => {
+              const relStr = r.bf >= 5 ? fmtSigned3(r.rel) : '-';
+              const relCls = getTtoOpsCls(r.opsNum, r.bf, r.lg, 'text-slate-600');
+              return `
+                <div class="text-slate-600" title="${r.lbl}: ${r.opsStr} (${relStr} vs ${avgShort}${fmtTtoLg(r.lg)} · ${r.bf} BF)">
+                  <div class="sm:hidden leading-tight">
+                    <div class="flex items-center justify-between gap-1">
+                      <span class="font-bold whitespace-nowrap">${r.lbl} <span class="text-[9px] font-mono font-normal text-slate-400">${r.bf}BF</span></span>
+                      <span class="font-mono whitespace-nowrap ${relCls}">${relStr}</span>
+                    </div>
+                    <div class="flex items-center justify-end text-[9px] font-mono text-slate-400">
+                      <span>${avgShort}${fmtTtoLg(r.lg)}</span>
+                    </div>
+                  </div>
+                  <div class="hidden sm:flex items-center justify-between gap-1">
+                    <span class="font-bold whitespace-nowrap">${r.lbl} <span class="text-[9px] font-mono font-normal text-slate-400">${r.bf}BF</span></span>
+                    <span class="font-mono whitespace-nowrap"><span class="${relCls}">${relStr}</span> <span class="text-[9px] text-slate-400">(${avgShort}${fmtTtoLg(r.lg)})</span></span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+          ${prof.desc ? `<div class="text-[10px] text-slate-600 bg-white/80 border border-slate-200/70 rounded px-2 py-1 leading-snug font-medium">💡 ${prof.desc}</div>` : ''}
+          <div class="text-[9px] text-slate-400 leading-snug">${t('第三輪採信：≥80 BF 且非受保護（均 ≥4.5 BF/GS、6+IP ≥30%）', '3rd TTO qualified: ≥80 BF & non-protected (≥4.5 BF/GS, 6+IP ≥30%)')}</div>
         </div>
       `;
 
       return `
         <div class="bg-slate-50/90 rounded-lg p-2.5 border border-slate-200/80 flex flex-col items-center justify-start gap-1.5 cursor-pointer hover:border-blue-300 hover:bg-blue-50/30 transition select-none overflow-hidden" title="${tooltipLines}" onclick="toggleStyleCard(this)">
           <div class="text-xs text-slate-500 font-bold whitespace-nowrap flex items-center gap-1">
-            <span>${t('第三輪衰退', '3rd TTO Drop')}</span>
+            <span>${titleText}</span>
             <span data-style-chevron class="text-[9px] text-slate-400 font-normal">▾</span>
           </div>
-          <div class="text-lg font-black text-slate-800 leading-tight">${mainValStr}</div>
-          ${tag
-            ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${tag.cls}">${tag.text} · ${bf3} BF</span>`
-            : `<span class="text-[10px] text-slate-400">${bf3 > 0 ? `${bf3} BF` : t('尚無第三輪', '0 BF')}</span>`
-          }
-          ${subText ? `<div class="text-[10px] text-slate-400 font-medium whitespace-nowrap">${subText}</div>` : ''}
+          ${miniStripHtml}
+          <span class="text-[10px] font-bold px-1.5 py-0.5 rounded border whitespace-nowrap ${prof.cls}">${prof.text}</span>
+          ${subText ? `<div class="text-[10px] text-slate-400 font-medium text-center leading-tight">${subText}</div>` : ''}
           ${detailHtml}
         </div>
       `;
