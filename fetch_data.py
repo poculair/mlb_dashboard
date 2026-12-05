@@ -1220,6 +1220,7 @@ def enrich_batter_style_prs(raw_bat_map: dict, pr_bat_dict: dict):
     for col, pr_col in (
         ("launch_angle_avg", "launch_angle_avg_pr"),
         ("pull_air_rate", "pull_air_rate_pr"),
+        ("pull_gb_rate", "pull_gb_rate_pr"),
         ("oppo_air_rate", "oppo_air_rate_pr"),
         ("swing_length", "swing_length_pr"),
         ("fast_swing_rate", "fast_swing_rate_pr"),
@@ -1248,7 +1249,6 @@ def enrich_batter_style_prs(raw_bat_map: dict, pr_bat_dict: dict):
 
     for col, pr_col in (
         ("swords", "swords_pr"),
-        ("pull_gb_rate", "pull_gb_rate_pr"),
     ):
         low_pool = pd.Series([
             float(raw_bat_map[pid][col])
